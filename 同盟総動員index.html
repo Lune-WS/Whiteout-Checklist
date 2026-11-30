@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>同盟総動員 共用タスクボード</title>
+<style>
+  :root {
+    --bg-dark: #142238;
+    --bg-panel: #1e3352;
+    --card-active: #f4ebd9;
+    --card-border: #c8b89a;
+    --card-cooldown: #b89f72;
+    --card-taken: #2b456b;
+    --accent-blue: #2f80ed;
+    --accent-orange: #e67e22;
+    --accent-red: #e74c3c;
+    --accent-green: #27ae60;
+    --text-dark: #2c241b;
+    --text-light: #f0f4f8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-light);
+    padding: 12px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-panel);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    gap: 10px;
+    border: 1px solid #355482;
+  }
+
+  .title-area h1 {
+    font-size: 1.1rem;
+    color: #ffd166;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-global {
+    background: #2c4870;
+    color: #fff;
+    border: 1px solid #4a72ad;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .btn-global:hover {
+    background: #3a5d8f;
+  }
+
+  .btn-danger {
+    background: #7a2828;
+    border-color: #a83838;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.78rem;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 6px;
+    color: #cbd5e1;
+  }
+
+  .legend span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* 3列 × 6行 グリッド */
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .slot-card {
+    border-radius: 10px;
+    padding: 8px;
+    min-height: 165px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  }
+
+  .slot-card.state-active {
+    background: var(--card-active);
+    color: var(--text-dark);
+    border: 2px solid var(--card-border);
+  }
+
+  .slot-card.state-active.warn-30 {
+    border-color: var(--accent-orange);
+    box-shadow: 0 0 8px rgba(230, 126, 34, 0.5);
+  }
+
+  .slot-card.state-active.high-pt {
+    background: #fffbeb;
+    border-color: #f59e0b;
+  }
+
+  .slot-card.state-cooldown {
+    background: var(--card-cooldown);
+    color: #3d2b14;
+    border: 2px solid #8c734b;
+  }
+
+  .slot-card.state-taken {
+    background: var(--card-taken);
+    color: #e2e8f0;
+    border: 2px solid #4a72ad;
+  }
+
+  .slot-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    font-weight: bold;
+    opacity: 0.85;
+  }
+
+  /* 2段階セレクトボックス */
+  .select-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0;
+  }
+
+  .slot-select {
+    width: 100%;
+    border: 1px solid rgba(0,0,0,0.2);
+    background: rgba(255,255,255,0.85);
+    color: #1e293b;
+    border-radius: 5px;
+    padding: 4px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .state-taken .slot-select {
+    background: rgba(15, 23, 42, 0.6);
+    color: #fff;
+    border-color: rgba(255,255,255,0.25);
+  }
+
+  .pt-badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    background: #64748b;
+    color: #fff;
+    text-align: center;
+  }
+
+  .pt-badge.pt-mid { background: #2563eb; }
+  .pt-badge.pt-high { background: #d97706; }
+  .pt-badge.pt-ultra { background: #9333ea; }
+
+  .slot-input {
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(15, 23, 42, 0.55);
+    color: #fff;
+    border-radius: 5px;
+    padding: 4px 6px;
+    font-size: 0.78rem;
+    margin-top: 2px;
+  }
+
+  .timer-box {
+    text-align: center;
+    margin: 3px 0;
+  }
+
+  .timer-label {
+    font-size: 0.68rem;
+    display: block;
+  }
+
+  .timer-value {
+    font-size: 1.2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+  }
+
+  .state-active .timer-value { color: #1d4ed8; }
+  .state-active.warn-30 .timer-value { color: #c2410c; }
+  .state-cooldown .timer-value { color: #991b1b; }
+  .state-taken .timer-value { color: #38bdf8; }
+
+  .time-adjust {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+
+  .btn-adj {
+    font-size: 0.66rem;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+    background: rgba(255,255,255,0.55);
+    cursor: pointer;
+    color: #1e293b;
+    font-weight: bold;
+  }
+
+  .state-taken .btn-adj {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border-color: rgba(255,255,255,0.2);
+  }
+
+  .action-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .btn-act {
+    border: none;
+    border-radius: 5px;
+    padding: 5px 4px;
+    font-size: 0.72rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+    text-align: center;
+  }
+
+  .btn-take { background: var(--accent-blue); }
+  .btn-reset { background: var(--accent-orange); }
+  .btn-complete { background: var(--accent-green); grid-column: span 2; }
+  .btn-ready-now { background: #4b5563; grid-column: span 2; }
+
+  @media (max-width: 560px) {
+    .board-grid {
+      gap: 6px;
+    }
+    .slot-card {
+      padding: 6px;
+      min-height: 158px;
+    }
+    .slot-select {
+      font-size: 0.72rem;
+      padding: 3px;
+    }
+    .timer-value {
+      font-size: 1.05rem;
+    }
+    .btn-act {
+      font-size: 0.66rem;
+      padding: 4px 2px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>🏆 同盟総動員 共用タスクボード (18枠)</h1>
+  </div>
+  <div class="controls">
+    <button class="btn-global" onclick="resetAllToZero()">全枠「出現0分」に揃える</button>
+    <button class="btn-global btn-danger" onclick="clearAllData()">初期化</button>
+  </div>
+</header>
+
+<div class="legend">
+  <span><i class="dot" style="background:#f4ebd9;border:1px solid #999;"></i> 出現中（経過時間）</span>
+  <span><i class="dot" style="background:#f59e0b;"></i> 300pt以上の高得点タスク</span>
+  <span><i class="dot" style="background:#e67e22;"></i> 出現から30分経過</span>
+  <span><i class="dot" style="background:#2b456b;"></i> 受注中</span>
+  <span><i class="dot" style="background:#b89f72;"></i> リセット中(30分)</span>
+</div>
+
+<div class="board-grid" id="board"></div>
+
+<script>
+  // 全55ミッションのマスターデータ（カテゴリ別）
+  const MISSION_CATEGORIES = {
+    "": { label: "-- カテゴリ選択 --", items: [] },
+    "train_power": {
+      label: "⚔️ 兵士訓練/昇格(総力)",
+      items: [
+        { pt: 430, text: "430pt (総力+120,000)" },
+        { pt: 120, text: "120pt (総力+30,000)" },
+        { pt: 70,  text: "70pt (総力+15,000)" }
+      ]
+    },
+    "fire_crystal": {
+      label: "🔥 火晶消費",
+      items: [
+        { pt: 450, text: "450pt (火晶150個)" },
+        { pt: 400, text: "400pt (火晶100個)" },
+        { pt: 380, text: "380pt (火晶80個)" },
+        { pt: 290, text: "290pt (火晶50個)" }
+      ]
+    },
+    "speedup_train": {
+      label: "⏩ 訓練/昇格加速",
+      items: [
+        { pt: 450, text: "450pt (7,200分)" },
+        { pt: 300, text: "300pt (3,600分)" },
+        { pt: 180, text: "180pt (1,800分)" },
+        { pt: 110, text: "110pt (900分)" }
+      ]
+    },
+    "speedup_build": {
+      label: "🔨 建造加速",
+      items: [
+        { pt: 450, text: "450pt (7,200分)" },
+        { pt: 300, text: "300pt (3,600分)" },
+        { pt: 180, text: "180pt (1,800分)" }
+      ]
+    },
+    "speedup_tech": {
+      label: "🔬 研究加速",
+      items: [
+        { pt: 450, text: "450pt (7,200分)" },
+        { pt: 300, text: "300pt (3,600分)" },
+        { pt: 180, text: "180pt (1,800分)" },
+        { pt: 110, text: "110pt (900分)" }
+      ]
+    },
+    "speedup_any": {
+      label: "⏱️ 合計加速(汎用)",
+      items: [
+        { pt: 400, text: "400pt (7,200分)" },
+        { pt: 270, text: "270pt (3,600分)" },
+        { pt: 160, text: "160pt (1,800分)" },
+        { pt: 100, text: "100pt (900分)" }
+      ]
+    },
+    "hero_shard": {
+      label: "🧩 レジェンド欠片",
+      items: [
+        { pt: 490, text: "490pt (68個)" },
+        { pt: 300, text: "300pt (30個)" },
+        { pt: 100, text: "100pt (10個)" }
+      ]
+    },
+    "essence_stone": {
+      label: "✨ 精錬エナジー石",
+      items: [
+        { pt: 550, text: "550pt (35個)" },
+        { pt: 400, text: "400pt (20個)" },
+        { pt: 200, text: "200pt (10個)" }
+      ]
+    },
+    "chief_gear": {
+      label: "🧥 領主装備評価",
+      items: [
+        { pt: 430, text: "430pt (+8,900)" },
+        { pt: 350, text: "350pt (+6,000)" },
+        { pt: 200, text: "200pt (+3,000)" }
+      ]
+    },
+    "chief_charm": {
+      label: "💎 領主宝石スコア",
+      items: [
+        { pt: 440, text: "440pt (+4,900)" },
+        { pt: 300, text: "300pt (+2,500)" },
+        { pt: 150, text: "150pt (+1,200)" },
+        { pt: 75,  text: "75pt (+600)" }
+      ]
+    },
+    "gems": {
+      label: "💠 ダイヤ消費",
+      items: [
+        { pt: 670, text: "670pt (50,000個)" },
+        { pt: 400, text: "400pt (30,000個)" },
+        { pt: 270, text: "270pt (15,000個)" },
+        { pt: 200, text: "200pt (10,000個)" },
+        { pt: 100, text: "100pt (5,000個)" }
+      ]
+    },
+    "polar_terror": {
+      label: "🐻‍❄️ 氷原の巨獣",
+      items: [
+        { pt: 160, text: "160pt (10回)" },
+        { pt: 80,  text: "80pt (5回)" }
+      ]
+    },
+    "beast": {
+      label: "🐺 野獣討伐",
+      items: [
+        { pt: 110, text: "110pt (30匹)" },
+        { pt: 60,  text: "60pt (20匹)" },
+        { pt: 45,  text: "45pt (15匹)" },
+        { pt: 30,  text: "30pt (10匹)" },
+        { pt: 20,  text: "20pt (5匹)" }
+      ]
+    },
+    "gather": {
+      label: "🌾 資源採集",
+      items: [
+        { pt: 100, text: "100pt (30M)" },
+        { pt: 80,  text: "80pt (25M)" },
+        { pt: 70,  text: "70pt (20M)" },
+        { pt: 55,  text: "55pt (15M)" },
+        { pt: 30,  text: "30pt (10M)" }
+      ]
+    },
+    "topup": {
+      label: "💳 パック購入(課金)",
+      items: [
+        { pt: 1050, text: "1050pt (50,000)" },
+        { pt: 750,  text: "750pt (25,000)" },
+        { pt: 500,  text: "500pt (12,500)" },
+        { pt: 380,  text: "380pt (7,500)" },
+        { pt: 150,  text: "150pt (2,500)" }
+      ]
+    }
+  };
+
+  const TOTAL_SLOTS = 18;
+  const COOLDOWN_MS = 30 * 60 * 1000;
+  let slots = [];
+
+  function createDefaultSlots() {
+    const arr = [];
+    const now = Date.now();
+    for (let i = 0; i < TOTAL_SLOTS; i++) {
+      arr.push({
+        id: i,
+        status: 'active', // 'active' | 'taken' | 'cooldown'
+        timestamp: now,
+        catKey: '',
+        itemIdx: 0,
+        takerMemo: ''
+      });
+    }
+    return arr;
+  }
+
+  function loadData() {
+    const saved = localStorage.getItem('wos_alliance_board_shared_v2');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        slots = Array.isArray(parsed) && parsed.length === TOTAL_SLOTS ? parsed : createDefaultSlots();
+      } catch (e) {
+        slots = createDefaultSlots();
+      }
+    } else {
+      slots = createDefaultSlots();
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem('wos_alliance_board_shared_v2', JSON.stringify(slots));
+  }
+
+  function changeCategory(index, catKey) {
+    slots[index].catKey = catKey;
+    slots[index].itemIdx = 0; // 先頭（最高ポイント）を自動選択
+    saveData();
+    renderBoard();
+  }
+
+  function changeItem(index, itemIdx) {
+    slots[index].itemIdx = Number(itemIdx);
+    saveData();
+    renderBoard();
+  }
+
+  function setTaken(index) {
+    const slot = slots[index];
+    slot.status = 'taken';
+    slot.timestamp = Date.now();
+    saveData();
+    renderBoard();
+  }
+
+  function setCooldown(index) {
+    const slot = slots[index];
+    slot.status = 'cooldown';
+    slot.timestamp = Date.now() + COOLDOWN_MS;
+    slot.catKey = '';
+    slot.itemIdx = 0;
+    slot.takerMemo = '';
+    saveData();
+    renderBoard();
+  }
+
+  function setActive(index) {
+    const slot = slots[index];
+    slot.status = 'active';
+    slot.timestamp = Date.now();
+    slot.catKey = '';
+    slot.itemIdx = 0;
+    slot.takerMemo = '';
+    saveData();
+    renderBoard();
+  }
+
+  function updateTakerMemo(index, val) {
+    slots[index].takerMemo = val;
+    saveData();
+  }
+
+  function adjustTime(index, diffMinutes) {
+    const slot = slots[index];
+    const diffMs = diffMinutes * 60 * 1000;
+    if (slot.status === 'cooldown') {
+      slot.timestamp += diffMs;
+    } else {
+      slot.timestamp -= diffMs;
+    }
+    saveData();
+    updateTimersOnly();
+  }
+
+  function resetAllToZero() {
+    if (!confirm('全18枠を「出現中（00:00）」に揃えますか？')) return;
+    slots = createDefaultSlots();
+    saveData();
+    renderBoard();
+  }
+
+  function clearAllData() {
+    if (!confirm('全枠の選択内容とタイマーを完全に初期化しますか？')) return;
+    slots = createDefaultSlots();
+    saveData();
+    renderBoard();
+  }
+
+  function formatDuration(ms) {
+    if (ms < 0) ms = 0;
+    const totalSec = Math.floor(ms / 1000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (hrs > 0) {
+      return `${hrs}:${pad(mins)}:${pad(secs)}`;
+    }
+    return `${pad(mins)}:${pad(secs)}`;
+  }
+
+  function getSelectedItem(slot) {
+    const cat = MISSION_CATEGORIES[slot.catKey];
+    if (!cat || !cat.items || cat.items.length === 0) return null;
+    return cat.items[slot.itemIdx] || cat.items[0];
+  }
+
+  function renderBoard() {
+    const boardEl = document.getElementById('board');
+    boardEl.innerHTML = '';
+
+    slots.forEach((slot, idx) => {
+      const selectedItem = getSelectedItem(slot);
+      const pt = selectedItem ? selectedItem.pt : 0;
+      const isHighPt = pt >= 300;
+
+      const card = document.createElement('div');
+      card.id = `slot-${idx}`;
+      card.className = `slot-card state-${slot.status} ${isHighPt && slot.status === 'active' ? 'high-pt' : ''}`;
+
+      const row = Math.floor(idx / 3) + 1;
+      const col = (idx % 3) + 1;
+
+      let statusText = '出現中';
+      let timerLabel = '出現からの経過';
+      let buttonsHtml = `
+        <button class="btn-act btn-take" onclick="setTaken(${idx})">受注中</button>
+        <button class="btn-act btn-reset" onclick="setCooldown(${idx})">リセット(30m)</button>
+      `;
+
+      if (slot.status === 'taken') {
+        statusText = '🔒 受注中';
+        timerLabel = '受注からの経過';
+        buttonsHtml = `
+          <button class="btn-act btn-complete" onclick="setActive(${idx})">完了→新タスク出現</button>
+        `;
+      } else if (slot.status === 'cooldown') {
+        statusText = '⏳ リセット中';
+        timerLabel = '出現まで残り';
+        buttonsHtml = `
+          <button class="btn-act btn-ready-now" onclick="setActive(${idx})">今すぐ出現扱いにする</button>
+        `;
+      }
+
+      // カテゴリ選択肢生成
+      let catOptionsHtml = '';
+      for (const [key, val] of Object.entries(MISSION_CATEGORIES)) {
+        const selected = key === slot.catKey ? 'selected' : '';
+        catOptionsHtml += `<option value="${key}" ${selected}>${val.label}</option>`;
+      }
+
+      // ポイント・詳細選択肢生成
+      let itemSelectHtml = '';
+      if (slot.catKey && MISSION_CATEGORIES[slot.catKey]) {
+        const items = MISSION_CATEGORIES[slot.catKey].items;
+        let opts = '';
+        items.forEach((item, i) => {
+          const sel = i === slot.itemIdx ? 'selected' : '';
+          opts += `<option value="${i}" ${sel}>${item.text}</option>`;
+        });
+        itemSelectHtml = `<select class="slot-select" onchange="changeItem(${idx}, this.value)">${opts}</select>`;
+      }
+
+      // ポイントバッジ
+      let ptBadgeHtml = '';
+      if (pt > 0) {
+        let badgeClass = '';
+        if (pt >= 450) badgeClass = 'pt-ultra';
+        else if (pt >= 300) badgeClass = 'pt-high';
+        else if (pt >= 160) badgeClass = 'pt-mid';
+        ptBadgeHtml = `<span class="pt-badge ${badgeClass}">+${pt}pt</span>`;
+      }
+
+      // 受注中のみ受注者名入力欄を表示
+      const takerInputHtml = slot.status === 'taken'
+        ? `<input type="text" class="slot-input" placeholder="受注した人 (任意)" value="${escapeHtml(slot.takerMemo)}" onchange="updateTakerMemo(${idx}, this.value)">`
+        : '';
+
+      // クールダウン中はタスク選択を隠してスッキリさせる
+      const selectorAreaHtml = slot.status === 'cooldown'
+        ? `<div style="text-align:center; font-size:0.75rem; opacity:0.75; margin:8px 0;">次回出現待ち...</div>`
+        : `<div class="select-group">
+             <select class="slot-select" onchange="changeCategory(${idx}, this.value)">${catOptionsHtml}</select>
+             ${itemSelectHtml}
+             ${takerInputHtml}
+           </div>`;
+
+      card.innerHTML = `
+        <div class="slot-header">
+          <span>#${idx + 1} (${row}-${col})</span>
+          ${ptBadgeHtml || `<span>${statusText}</span>`}
+        </div>
+        ${selectorAreaHtml}
+        <div class="timer-box">
+          <span class="timer-label">${timerLabel}</span>
+          <span class="timer-value" id="timer-${idx}">00:00</span>
+        </div>
+        <div class="time-adjust">
+          <button class="btn-adj" onclick="adjustTime(${idx}, -1)">-1分</button>
+          <button class="btn-adj" onclick="adjustTime(${idx}, 1)">+1分</button>
+          <button class="btn-adj" onclick="adjustTime(${idx}, 5)">+5分</button>
+        </div>
+        <div class="action-btns">
+          ${buttonsHtml}
+        </div>
+      `;
+
+      boardEl.appendChild(card);
+    });
+
+    updateTimersOnly();
+  }
+
+  function updateTimersOnly() {
+    const now = Date.now();
+    let needsFullRender = false;
+
+    slots.forEach((slot, idx) => {
+      const timerEl = document.getElementById(`timer-${idx}`);
+      const cardEl = document.getElementById(`slot-${idx}`);
+      if (!timerEl || !cardEl) return;
+
+      if (slot.status === 'cooldown') {
+        const remaining = slot.timestamp - now;
+        if (remaining <= 0) {
+          slot.status = 'active';
+          slot.timestamp = slot.timestamp;
+          saveData();
+          needsFullRender = true;
+        } else {
+          timerEl.textContent = formatDuration(remaining);
+        }
+      } else {
+        const elapsed = now - slot.timestamp;
+        timerEl.textContent = formatDuration(elapsed);
+        if (slot.status === 'active') {
+          cardEl.classList.toggle('warn-30', elapsed >= COOLDOWN_MS);
+        }
+      }
+    });
+
+    if (needsFullRender) {
+      renderBoard();
+    }
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[m]));
+  }
+
+  loadData();
+  renderBoard();
+  setInterval(updateTimersOnly, 1000);
+</script>
+</body>
+</html>
