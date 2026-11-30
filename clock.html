@@ -1,4 +1,4 @@
-
+<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -243,6 +243,25 @@
         .q-btn.reset-btn:hover {
             background: #64748b;
         }
+        .recalc-btn {
+            width: 100%;
+            margin-top: 6px;
+            background: #0284c7;
+            border: 1px solid #38bdf8;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 6px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .recalc-btn:hover {
+            background: #0369a1;
+        }
+        .recalc-btn:active {
+            transform: scale(0.98);
+        }
 
         /* 結果ボックス（統一レイアウト） */
         .result-box {
@@ -323,7 +342,7 @@
 <body>
 
 <div class="container">
-    <!-- モード切替 & 敵情報連動スイッチ (時計を下に移動したため一番上に配置) -->
+    <!-- モード切替 & 敵情報連動スイッチ -->
     <div class="top-controls">
         <div class="tabs">
             <button class="tab-btn active" id="tab1Btn" onclick="switchMode(1)">① 敵行軍から計算</button>
@@ -346,7 +365,7 @@
                     <span class="acc-badge">Acc 1</span>
                 </div>
 
-                <!-- 自部隊行軍時間 (ボタン順: +1分, +30秒, +10秒, +1秒, クリア) -->
+                <!-- 自部隊行軍時間 -->
                 <div class="input-group my-march">
                     <label>🛡️ 自部隊の行軍時間</label>
                     <div class="time-inputs">
@@ -362,7 +381,7 @@
                     </div>
                 </div>
 
-                <!-- モード1: 敵情報 (ボタン順: +5分, +2分, +1分, +30秒, +1秒, クリア) -->
+                <!-- モード1: 敵情報 -->
                 <div id="acc1Mode1">
                     <div class="input-group">
                         <label>⏱️ 敵の集結残り時間</label>
@@ -378,6 +397,7 @@
                             <button class="q-btn" onclick="addGatherTime(1,1,0)">+1秒</button>
                             <button class="q-btn reset-btn" onclick="clearGatherTime(1)">クリア</button>
                         </div>
+                        <button class="recalc-btn" id="recalcBtn1" onclick="recalcGather(1)">🔄 今この瞬間で再計算</button>
                     </div>
                     <div class="input-group">
                         <label>⚔️ 敵の行軍時間</label>
@@ -408,7 +428,7 @@
                 </div>
             </div>
 
-            <!-- 結果表示（下部揃え統一） -->
+            <!-- 結果表示 -->
             <div class="result-box" id="resBox1">
                 <div class="result-label">発射推奨時刻</div>
                 <div class="result-value" id="result1">--:--:--</div>
@@ -456,6 +476,7 @@
                             <button class="q-btn" onclick="addGatherTime(2,1,0)">+1秒</button>
                             <button class="q-btn reset-btn" onclick="clearGatherTime(2)">クリア</button>
                         </div>
+                        <button class="recalc-btn" id="recalcBtn2" onclick="recalcGather(2)">🔄 今この瞬間で再計算</button>
                     </div>
                     <div class="input-group">
                         <label>⚔️ 敵の行軍時間</label>
@@ -486,7 +507,7 @@
                 </div>
             </div>
 
-            <!-- 結果表示（下部揃え統一） -->
+            <!-- 結果表示 -->
             <div class="result-box" id="resBox2">
                 <div class="result-label">発射推奨時刻</div>
                 <div class="result-value" id="result2">--:--:--</div>
@@ -496,7 +517,7 @@
 
     </div>
 
-    <!-- 1. 共通時計（計算結果の直下に移動） -->
+    <!-- 1. 共通時計 -->
     <div class="clock-card">
         <div class="date-display" id="dateMain">----年--月--日(-)</div>
         <div>
@@ -538,7 +559,7 @@
         }
     }
 
-    // 60秒以上の入力を分・秒に正規化する関数（例：75秒 -> 1分15秒）
+    // 60秒以上の入力を分・秒に正規化する関数
     function normalizeTimeInput(minId, secId) {
         const minEl = document.getElementById(minId);
         const secEl = document.getElementById(secId);
@@ -561,7 +582,6 @@
         normalizeTimeInput(`myMin${accNum}`, `mySec${accNum}`);
         normalizeTimeInput(`enemyMin${accNum}`, `enemySec${accNum}`);
 
-        // 同期が有効な場合のみAcc1からAcc2にコピー
         if (accNum === 1 && isSyncEnabled()) {
             document.getElementById('enemyMin2').value = document.getElementById('enemyMin1').value;
             document.getElementById('enemySec2').value = document.getElementById('enemySec1').value;
@@ -581,7 +601,6 @@
         baseGatherTotalSec[accNum] = (m * 60) + s;
         baseTimestamp[accNum] = Date.now();
 
-        // 同期が有効な場合のみAcc1からAcc2にコピー
         if (accNum === 1 && isSyncEnabled()) {
             document.getElementById('gatherMin2').value = document.getElementById('gatherMin1').value;
             document.getElementById('gatherSec2').value = document.getElementById('gatherSec1').value;
@@ -589,6 +608,21 @@
             baseTimestamp[2] = baseTimestamp[1];
         }
         saveUserData();
+    }
+
+    // 再計算ボタン（入力済みの値を使って、ボタンを押した瞬間を基準にリセット）
+    function recalcGather(accNum) {
+        onGatherInputChanged(accNum);
+        const btn = document.getElementById(`recalcBtn${accNum}`);
+        const origText = btn.innerText;
+        btn.innerText = "✅ 基準時刻を更新しました！";
+        btn.style.background = "#16a34a";
+        btn.style.borderColor = "#4ade80";
+        setTimeout(() => {
+            btn.innerText = origText;
+            btn.style.background = "";
+            btn.style.borderColor = "";
+        }, 800);
     }
 
     // 加算ボタン操作 (一般項目)
@@ -707,11 +741,9 @@
                 return;
             }
 
-            const elapsedSec = (Date.now() - baseTimestamp[accNum]) / 1000;
-            let currentGather = baseGather - elapsedSec;
-            if (currentGather < 0) currentGather = 0;
-
-            const diffToLaunch = currentGather + (enemyMarch - myMarch);
+            // 基準時刻からの発射時刻を固定計算（ブレ防止）
+            const launchTimestamp = baseTimestamp[accNum] + (baseGather + enemyMarch - myMarch) * 1000;
+            const diffToLaunch = (launchTimestamp - Date.now()) / 1000;
 
             if (diffToLaunch < 0) {
                 resEl.innerText = "発射不可能";
@@ -721,7 +753,7 @@
             }
 
             boxEl.classList.remove('danger');
-            renderLaunchTime(diffToLaunch, resEl, subResEl);
+            renderLaunchFromTimestamp(launchTimestamp, diffToLaunch, resEl, subResEl);
 
         } else {
             // モード2: 目標時刻から
@@ -741,16 +773,15 @@
             const targetS = parseInt(sInput) || 0;
 
             const now = new Date();
-            const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + (now.getMilliseconds() / 1000);
-            let targetSecTotal = targetH * 3600 + targetM * 60 + targetS;
+            const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), targetH, targetM, targetS, 0);
 
             // 翌日を跨ぐ調整
-            if (targetSecTotal < nowSec - 3600) {
-                targetSecTotal += 24 * 3600;
+            if (targetDate.getTime() < now.getTime() - 3600 * 1000) {
+                targetDate.setDate(targetDate.getDate() + 1);
             }
 
-            const launchSecTotal = targetSecTotal - myMarch;
-            const diffToLaunch = launchSecTotal - nowSec;
+            const launchTimestamp = targetDate.getTime() - (myMarch * 1000);
+            const diffToLaunch = (launchTimestamp - now.getTime()) / 1000;
 
             if (diffToLaunch < 0) {
                 resEl.innerText = "発射不可能";
@@ -760,19 +791,16 @@
             }
 
             boxEl.classList.remove('danger');
-            renderLaunchTime(diffToLaunch, resEl, subResEl);
+            renderLaunchFromTimestamp(launchTimestamp, diffToLaunch, resEl, subResEl);
         }
     }
 
-    function renderLaunchTime(diffToLaunch, resEl, subResEl) {
-        const now = new Date();
-        const nowSecTotal = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + (now.getMilliseconds() / 1000);
-        const launchSecTotal = nowSecTotal + diffToLaunch;
-
-        let lH = Math.floor(launchSecTotal / 3600) % 24;
-        let lM = Math.floor((launchSecTotal % 3600) / 60);
-        let lS = Math.floor(launchSecTotal % 60);
-        const timeStr = `${String(lH).padStart(2, '0')}:${String(lM).padStart(2, '0')}:${String(lS).padStart(2, '0')}`;
+    function renderLaunchFromTimestamp(launchTimestamp, diffToLaunch, resEl, subResEl) {
+        const launchDate = new Date(launchTimestamp);
+        const lH = String(launchDate.getHours()).padStart(2, '0');
+        const lM = String(launchDate.getMinutes()).padStart(2, '0');
+        const lS = String(launchDate.getSeconds()).padStart(2, '0');
+        const timeStr = `${lH}:${lM}:${lS}`;
 
         const exactRemSec = Math.max(0, diffToLaunch);
         const remM = Math.floor(exactRemSec / 60);
