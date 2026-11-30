@@ -8,21 +8,67 @@
         body { font-family: sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 15px; }
         .container { max-width: 500px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
         h2 { text-align: center; color: #2c3e50; margin-top: 0; font-size: 20px; }
-        label { display: block; margin-top: 12px; font-size: 14px; font-weight: bold; }
-        input, select { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
-        button.calc-btn { width: 100%; background: #2ea44f; color: white; border: none; padding: 12px; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 15px; }
+        label { display: block; margin-top: 14px; font-size: 14px; font-weight: bold; color: #2c3e50; }
+        .sub-note { font-size: 11px; color: #666; font-weight: normal; margin-left: 4px; }
+        input[type="number"], select { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        
+        /* モード切替タブ */
+        .mode-tabs { display: flex; background: #e2e8f0; padding: 4px; border-radius: 8px; margin-bottom: 12px; }
+        .mode-tab { flex: 1; padding: 8px; border: none; background: transparent; font-size: 13px; font-weight: bold; color: #475569; border-radius: 6px; cursor: pointer; transition: 0.15s; }
+        .mode-tab.active { background: #fff; color: #1e88e5; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+        /* 2カラム入力（T11/T10用） */
+        .row-2col { display: flex; gap: 10px; }
+        .row-2col > div { flex: 1; }
+
+        /* プリセットボタングループ */
+        .btn-group { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+        .toggle-btn { flex: 1; min-width: 60px; padding: 8px 4px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; text-align: center; transition: all 0.15s; }
+        .toggle-btn.active { background: #1e88e5; color: #fff; border-color: #1565c0; box-shadow: 0 1px 3px rgba(30,136,229,0.3); }
+        .pet-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 6px; }
+        .pet-grid .toggle-btn { min-width: unset; padding: 7px 2px; font-size: 12px; }
+
+        /* サブ援軍自動計算ボックス */
+        .sub-auto-box { margin-top: 14px; padding: 12px; background: #f0f7ff; border: 1px solid #bae6fd; border-radius: 6px; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: bold; color: #0369a1; cursor: pointer; margin: 0; }
+        .checkbox-label input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #1e88e5; cursor: pointer; }
+        .sub-auto-detail { margin-top: 8px; font-size: 12px; color: #0c4a6e; display: none; }
+        .sub-march-btns { display: flex; gap: 6px; margin-top: 6px; }
+        .sub-march-btn { flex: 1; padding: 5px; font-size: 12px; font-weight: bold; border: 1px solid #7dd3fc; background: #fff; color: #0284c7; border-radius: 4px; cursor: pointer; }
+        .sub-march-btn.active { background: #0284c7; color: #fff; }
+
+        button.calc-btn { width: 100%; background: #2ea44f; color: white; border: none; padding: 12px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 18px; }
         button.calc-btn:hover { background: #2c974b; }
-        .result-card { margin-top: 20px; padding: 15px; background: #eef2f7; border-radius: 6px; text-align: center; display: none; }
-        .result-val { font-size: 28px; font-weight: bold; color: #1e88e5; margin: 8px 0; }
-        .copy-btn { background: #007bff; color: #fff; border: none; padding: 8px 16px; font-size: 14px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        /* 結果カード */
+        .result-card { margin-top: 20px; padding: 15px; background: #eef2f7; border-radius: 8px; display: none; }
+        .result-main { text-align: center; padding-bottom: 12px; border-bottom: 1px solid #d0d7de; }
+        .result-label { font-size: 13px; color: #555; font-weight: bold; }
+        .result-val { font-size: 28px; font-weight: bold; color: #1e88e5; margin: 6px 0; }
+        .copy-btn { background: #007bff; color: #fff; border: none; padding: 7px 14px; font-size: 13px; border-radius: 4px; cursor: pointer; font-weight: bold; }
         .copy-btn:active { background: #0056b3; }
+
+        /* ティア別結果表示 */
+        .tier-breakdown { margin-top: 12px; background: #fff; border-radius: 6px; padding: 10px; border: 1px solid #cbd5e1; }
+        .tier-box-title { font-size: 12px; font-weight: bold; color: #475569; margin-bottom: 6px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 4px; }
+        .tier-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 13px; }
+        .tier-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #fff; margin-right: 6px; }
+        .badge-t11 { background: #d97706; }
+        .badge-t10 { background: #2563eb; }
+
+        .result-details { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .detail-row { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 8px 12px; border-radius: 6px; font-size: 13px; border: 1px solid #dde3ea; }
+        .detail-val { font-weight: bold; color: #2c3e50; font-size: 15px; }
+        .warn-text { color: #d9534f; font-size: 12px; font-weight: bold; margin-top: 6px; text-align: center; }
+
+        /* 履歴 */
         .history-section { margin-top: 25px; border-top: 1px dashed #ccc; padding-top: 15px; }
         .history-title { font-size: 14px; font-weight: bold; color: #555; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
         .clear-btn { background: none; border: none; color: #d9534f; cursor: pointer; font-size: 12px; text-decoration: underline; padding: 0; }
-        .history-item { background: #fafafa; border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin-bottom: 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-        .history-info { line-height: 1.4; }
-        .history-val { font-weight: bold; color: #2c3e50; font-size: 15px; }
-        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; display: none; }
+        .history-item { background: #fafafa; border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin-bottom: 8px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .history-info { line-height: 1.5; }
+        .history-val { font-weight: bold; color: #2c3e50; font-size: 14px; }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; display: none; z-index: 100; }
     </style>
 </head>
 <body>
@@ -30,24 +76,146 @@
 <div class="container">
     <h2>クレジョイ盾兵計算機</h2>
 
-    <label>保有 盾兵数:</label>
-    <input type="number" id="totalShield" placeholder="例: 300000" inputmode="numeric">
+    <!-- ティアモード切替 -->
+    <div class="mode-tabs">
+        <button type="button" class="mode-tab active" id="tabSingle" onclick="setTierMode('single')">単一ティア計算</button>
+        <button type="button" class="mode-tab" id="tabMixed" onclick="setTierMode('mixed')">T11 / T10 混在</button>
+    </div>
 
-    <label>サブ援軍等で差し引く盾兵数 (任意):</label>
-    <input type="number" id="subShield" placeholder="例: 20000（なければ空欄）" inputmode="numeric">
+    <!-- 単一ティア入力 -->
+    <div id="singleInputArea">
+        <label>保有 盾兵数:</label>
+        <input type="number" id="totalShield" placeholder="例: 300000" inputmode="numeric">
+    </div>
 
-    <label>割る行軍数:</label>
+    <!-- T11/T10混在入力 -->
+    <div id="mixedInputArea" style="display: none;">
+        <div class="row-2col">
+            <div>
+                <label>T11 盾兵数 <span class="sub-note">(サブ優先)</span>:</label>
+                <input type="number" id="t11Shield" placeholder="例: 180000" inputmode="numeric">
+            </div>
+            <div>
+                <label>T10 盾兵数:</label>
+                <input type="number" id="t10Shield" placeholder="例: 150000" inputmode="numeric">
+            </div>
+        </div>
+    </div>
+
+    <label>1行軍の容量 <span class="sub-note">(バフなし基礎値)</span>:</label>
+    <input type="number" id="baseCap" placeholder="例: 130000" inputmode="numeric">
+
+    <label>ダイヤバフ <span class="sub-note">(出征規模)</span>:</label>
+    <div class="btn-group" id="diamondGroup">
+        <button type="button" class="toggle-btn active" data-val="0">なし (0%)</button>
+        <button type="button" class="toggle-btn" data-val="0.1">+10%</button>
+        <button type="button" class="toggle-btn" data-val="0.2">+20%</button>
+    </div>
+
+    <label>ペットバフ <span class="sub-note">(行軍規模スキル)</span>:</label>
+    <div class="pet-grid" id="petGroup">
+        <button type="button" class="toggle-btn active" data-val="0">なし</button>
+        <button type="button" class="toggle-btn" data-val="1500">Lv1 (+1,500)</button>
+        <button type="button" class="toggle-btn" data-val="3000">Lv2 (+3,000)</button>
+        <button type="button" class="toggle-btn" data-val="4500">Lv3 (+4,500)</button>
+        <button type="button" class="toggle-btn" data-val="6000">Lv4 (+6,000)</button>
+        <button type="button" class="toggle-btn" data-val="7500">Lv5 (+7,500)</button>
+        <button type="button" class="toggle-btn" data-val="9000">Lv6 (+9,000)</button>
+        <button type="button" class="toggle-btn" data-val="10500">Lv7 (+10,500)</button>
+        <button type="button" class="toggle-btn" data-val="12000">Lv8 (+12,000)</button>
+        <button type="button" class="toggle-btn" data-val="13500">Lv9 (+13,500)</button>
+        <button type="button" class="toggle-btn" data-val="15000">Lv10 (+15,000)</button>
+    </div>
+
+    <!-- サブ援軍自動計算チェック -->
+    <div class="sub-auto-box">
+        <label class="checkbox-label">
+            <input type="checkbox" id="autoSubCheck" onchange="toggleAutoSub()">
+            <span>サブにバフ込み1行軍分を自動差し引き</span>
+        </label>
+        <div class="sub-auto-detail" id="subAutoDetail">
+            <div>サブへ送る部隊数を選択（自動で残り行軍割りになります）:</div>
+            <div class="sub-march-btns" id="subMarchGroup">
+                <button type="button" class="sub-march-btn active" data-count="1">1部隊分 (残り5軍)</button>
+                <button type="button" class="sub-march-btn" data-count="2">2部隊分 (残り4軍)</button>
+            </div>
+            <div style="margin-top: 6px; font-weight: bold;">
+                自動差し引き盾兵数: <span id="previewSubDeduct">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手動差し引き＆行軍数 -->
+    <div id="manualSubArea">
+        <label>サブ援軍等で差し引く盾兵数 <span class="sub-note">(任意)</span>:</label>
+        <input type="number" id="subShield" placeholder="例: 20000（なければ空欄）" inputmode="numeric">
+    </div>
+
+    <label>残りを割る行軍数:</label>
     <select id="marchCount">
+        <option value="4">4行軍</option>
         <option value="5">5行軍</option>
         <option value="6" selected>6行軍</option>
     </select>
 
     <button class="calc-btn" onclick="calculate()">計算する</button>
 
+    <!-- 結果表示エリア -->
     <div class="result-card" id="resultCard">
-        <div>1部隊あたりの盾兵数</div>
-        <div class="result-val" id="resultValue">0</div>
-        <button class="copy-btn" onclick="copyResult()">コピーする</button>
+        <div class="result-main">
+            <div class="result-label" id="resultMainLabel">1部隊あたりの盾兵数</div>
+            <div class="result-val" id="resultValue">0</div>
+            <button class="copy-btn" onclick="copyTextById('resultValue')">盾兵合計をコピー</button>
+        </div>
+
+        <!-- 混在モード時の内訳表示 -->
+        <div class="tier-breakdown" id="mixedResultBox" style="display: none;">
+            <div class="tier-box-title">▼ サブ援軍への投入内訳（上位T11優先）</div>
+            <div class="tier-row">
+                <span>サブ投入合計:</span>
+                <span class="detail-val" id="subUsedTotal">0</span>
+            </div>
+            <div class="tier-row" style="font-size: 12px; color: #555; padding-top: 0;">
+                <span>内訳: T11 <b id="subUsedT11">0</b> / T10 <b id="subUsedT10">0</b></span>
+            </div>
+
+            <div class="tier-box-title" style="margin-top: 10px;">▼ 残り <span id="remMarchLabel">5</span>行軍（1部隊あたりの均等割り）</div>
+            <div class="tier-row">
+                <span><span class="tier-badge badge-t11">T11</span>1部隊あたり:</span>
+                <div>
+                    <span class="detail-val" id="perMarchT11" style="margin-right: 8px;">0</span>
+                    <button class="copy-btn" style="padding: 3px 8px; font-size: 11px;" onclick="copyTextById('perMarchT11')">コピー</button>
+                </div>
+            </div>
+            <div class="tier-row">
+                <span><span class="tier-badge badge-t10">T10</span>1部隊あたり:</span>
+                <div>
+                    <span class="detail-val" id="perMarchT10" style="margin-right: 8px;">0</span>
+                    <button class="copy-btn" style="padding: 3px 8px; font-size: 11px;" onclick="copyTextById('perMarchT10')">コピー</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-details" id="capDetails" style="display: none;">
+            <div class="detail-row">
+                <span>バフ込み 1行軍容量:</span>
+                <span class="detail-val" id="buffedCapValue">0</span>
+            </div>
+            <div class="detail-row">
+                <span>盾兵の割合:</span>
+                <span class="detail-val" id="shieldRatioValue">0%</span>
+            </div>
+            <div class="detail-row">
+                <span>残り枠 (槍・弓の合計):</span>
+                <div>
+                    <span class="detail-val" id="remCapValue" style="margin-right: 8px;">0</span>
+                    <button class="copy-btn" style="padding: 4px 10px; font-size: 12px;" onclick="copyTextById('remCapValue')">コピー</button>
+                </div>
+            </div>
+            <div class="warn-text" id="overCapWarn" style="display: none;">
+                ※ 1部隊あたりの盾兵数が1行軍容量を超えています！
+            </div>
+        </div>
     </div>
 
     <div class="history-section">
@@ -62,63 +230,272 @@
 <div class="toast" id="toast">コピーしました！</div>
 
 <script>
-const STORAGE_KEY = 'clejoy_calc_history';
+const STORAGE_KEY = 'clejoy_calc_history_v3';
+const INPUT_STATE_KEY = 'clejoy_calc_inputs_v3';
 
-// 起動時に履歴読み込み
+let tierMode = 'single'; // 'single' or 'mixed'
+let selectedDiamond = 0;
+let selectedPet = 0;
+let subMarchCount = 1;
+
+function getBuffedCap() {
+    const baseCap = parseFloat(document.getElementById('baseCap').value) || 0;
+    if (baseCap <= 0) return 0;
+    return Math.floor(baseCap * (1 + selectedDiamond) + selectedPet);
+}
+
+function updateSubPreview() {
+    const buffedCap = getBuffedCap();
+    const totalSub = buffedCap * subMarchCount;
+    document.getElementById('previewSubDeduct').innerText = totalSub.toLocaleString() + (buffedCap === 0 ? ' (※1行軍容量を入力してください)' : '');
+}
+
+function setTierMode(mode) {
+    tierMode = mode;
+    document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
+    document.getElementById('tabMixed').classList.toggle('active', mode === 'mixed');
+    document.getElementById('singleInputArea').style.display = (mode === 'single') ? 'block' : 'none';
+    document.getElementById('mixedInputArea').style.display = (mode === 'mixed') ? 'block' : 'none';
+    saveInputs();
+}
+
+function toggleAutoSub() {
+    const isChecked = document.getElementById('autoSubCheck').checked;
+    document.getElementById('subAutoDetail').style.display = isChecked ? 'block' : 'none';
+    document.getElementById('manualSubArea').style.display = isChecked ? 'none' : 'block';
+
+    if (isChecked) {
+        // チェックを入れたら自動で残り行軍数（6 - サブ部隊数）にセット
+        const remMarch = Math.max(1, 6 - subMarchCount);
+        document.getElementById('marchCount').value = String(remMarch);
+        updateSubPreview();
+    } else {
+        document.getElementById('marchCount').value = '6';
+    }
+    saveInputs();
+}
+
+// プリセットボタン設定
+function setupToggleGroup(groupId, callback) {
+    const group = document.getElementById(groupId);
+    const buttons = group.querySelectorAll('.toggle-btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            buttons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            callback(parseFloat(btn.dataset.val));
+            updateSubPreview();
+            saveInputs();
+        });
+    });
+}
+
+setupToggleGroup('diamondGroup', (val) => { selectedDiamond = val; });
+setupToggleGroup('petGroup', (val) => { selectedPet = val; });
+
+// サブ部隊数ボタン設定
+document.querySelectorAll('#subMarchGroup .sub-march-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#subMarchGroup .sub-march-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        subMarchCount = parseInt(btn.dataset.count);
+        const remMarch = Math.max(1, 6 - subMarchCount);
+        document.getElementById('marchCount').value = String(remMarch);
+        updateSubPreview();
+        saveInputs();
+    });
+});
+
+// 入力変更時に保存＆プレビュー更新
+['totalShield', 't11Shield', 't10Shield', 'subShield', 'marchCount', 'baseCap'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+        updateSubPreview();
+        saveInputs();
+    });
+});
+
 window.onload = function() {
+    loadInputs();
+    updateSubPreview();
     renderHistory();
 };
 
-function calculate() {
-    const totalShield = parseFloat(document.getElementById('totalShield').value) || 0;
-    const subShield = parseFloat(document.getElementById('subShield').value) || 0;
-    const marchCount = parseInt(document.getElementById('marchCount').value) || 6;
+function saveInputs() {
+    const state = {
+        tierMode: tierMode,
+        totalShield: document.getElementById('totalShield').value,
+        t11Shield: document.getElementById('t11Shield').value,
+        t10Shield: document.getElementById('t10Shield').value,
+        subShield: document.getElementById('subShield').value,
+        marchCount: document.getElementById('marchCount').value,
+        baseCap: document.getElementById('baseCap').value,
+        diamond: selectedDiamond,
+        pet: selectedPet,
+        autoSub: document.getElementById('autoSubCheck').checked,
+        subMarchCount: subMarchCount
+    };
+    localStorage.setItem(INPUT_STATE_KEY, JSON.stringify(state));
+}
 
-    if (totalShield <= 0) {
-        alert("盾兵数を入力してください。");
+function loadInputs() {
+    const saved = JSON.parse(localStorage.getItem(INPUT_STATE_KEY));
+    if (!saved) return;
+
+    if (saved.tierMode) setTierMode(saved.tierMode);
+    if (saved.totalShield) document.getElementById('totalShield').value = saved.totalShield;
+    if (saved.t11Shield) document.getElementById('t11Shield').value = saved.t11Shield;
+    if (saved.t10Shield) document.getElementById('t10Shield').value = saved.t10Shield;
+    if (saved.subShield) document.getElementById('subShield').value = saved.subShield;
+    if (saved.baseCap) document.getElementById('baseCap').value = saved.baseCap;
+
+    if (saved.diamond !== undefined) {
+        selectedDiamond = saved.diamond;
+        document.querySelectorAll('#diamondGroup .toggle-btn').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.val) === selectedDiamond);
+        });
+    }
+    if (saved.pet !== undefined) {
+        selectedPet = saved.pet;
+        document.querySelectorAll('#petGroup .toggle-btn').forEach(btn => {
+            btn.classList.toggle('active', parseFloat(btn.dataset.val) === selectedPet);
+        });
+    }
+    if (saved.subMarchCount) {
+        subMarchCount = saved.subMarchCount;
+        document.querySelectorAll('#subMarchGroup .sub-march-btn').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.count) === subMarchCount);
+        });
+    }
+    if (saved.autoSub) {
+        document.getElementById('autoSubCheck').checked = true;
+        document.getElementById('subAutoDetail').style.display = 'block';
+        document.getElementById('manualSubArea').style.display = 'none';
+    }
+    if (saved.marchCount) document.getElementById('marchCount').value = saved.marchCount;
+}
+
+function calculate() {
+    const isAutoSub = document.getElementById('autoSubCheck').checked;
+    const marchCount = parseInt(document.getElementById('marchCount').value) || 5;
+    const buffedCap = getBuffedCap();
+
+    if (isAutoSub && buffedCap <= 0) {
+        alert("サブ自動差し引きを使う場合は「1行軍の容量（バフなし基礎値）」を入力してください。");
         return;
     }
 
-    const availableShield = Math.max(0, totalShield - subShield);
-    const perMarch = Math.floor(availableShield / marchCount);
+    const targetSubDeduct = isAutoSub ? (buffedCap * subMarchCount) : (parseFloat(document.getElementById('subShield').value) || 0);
 
-    // 結果表示
+    let totalShield = 0;
+    let perMarch = 0;
+    let subUsedT11 = 0;
+    let subUsedT10 = 0;
+    let perMarchT11 = 0;
+    let perMarchT10 = 0;
+
+    if (tierMode === 'single') {
+        totalShield = parseFloat(document.getElementById('totalShield').value) || 0;
+        if (totalShield <= 0) {
+            alert("保有盾兵数を入力してください。");
+            return;
+        }
+        const availableShield = Math.max(0, totalShield - targetSubDeduct);
+        perMarch = Math.floor(availableShield / marchCount);
+        document.getElementById('mixedResultBox').style.display = 'none';
+    } else {
+        const t11 = parseFloat(document.getElementById('t11Shield').value) || 0;
+        const t10 = parseFloat(document.getElementById('t10Shield').value) || 0;
+        totalShield = t11 + t10;
+        if (totalShield <= 0) {
+            alert("T11またはT10の盾兵数を入力してください。");
+            return;
+        }
+
+        // サブに強いティア(T11)から優先投入
+        subUsedT11 = Math.min(t11, targetSubDeduct);
+        const remSubNeed = Math.max(0, targetSubDeduct - subUsedT11);
+        subUsedT10 = Math.min(t10, remSubNeed);
+
+        const remT11 = Math.max(0, t11 - subUsedT11);
+        const remT10 = Math.max(0, t10 - subUsedT10);
+
+        perMarchT11 = Math.floor(remT11 / marchCount);
+        perMarchT10 = Math.floor(remT10 / marchCount);
+        perMarch = perMarchT11 + perMarchT10;
+
+        // 混在結果表示
+        document.getElementById('subUsedTotal').innerText = (subUsedT11 + subUsedT10).toLocaleString();
+        document.getElementById('subUsedT11').innerText = subUsedT11.toLocaleString();
+        document.getElementById('subUsedT10').innerText = subUsedT10.toLocaleString();
+        document.getElementById('remMarchLabel').innerText = marchCount;
+        document.getElementById('perMarchT11').innerText = perMarchT11.toLocaleString();
+        document.getElementById('perMarchT10').innerText = perMarchT10.toLocaleString();
+        document.getElementById('mixedResultBox').style.display = 'block';
+    }
+
+    saveInputs();
+
+    document.getElementById('resultMainLabel').innerText = `1部隊あたりの盾兵数 (${marchCount}行軍割り)`;
     document.getElementById('resultValue').innerText = perMarch.toLocaleString();
     document.getElementById('resultCard').style.display = 'block';
 
-    // 履歴へ保存
+    // バフ込み容量と残枠
+    let remCap = 0;
+    let ratioStr = '-';
+
+    if (buffedCap > 0) {
+        remCap = Math.max(0, buffedCap - perMarch);
+        const ratio = ((perMarch / buffedCap) * 100).toFixed(1);
+        ratioStr = `${ratio}%`;
+
+        document.getElementById('buffedCapValue').innerText = buffedCap.toLocaleString();
+        document.getElementById('shieldRatioValue').innerText = ratioStr;
+        document.getElementById('remCapValue').innerText = remCap.toLocaleString();
+        document.getElementById('capDetails').style.display = 'flex';
+        document.getElementById('overCapWarn').style.display = (perMarch > buffedCap) ? 'block' : 'none';
+    } else {
+        document.getElementById('capDetails').style.display = 'none';
+    }
+
+    // 履歴保存
     saveHistory({
+        mode: tierMode,
         total: totalShield,
-        sub: subShield,
+        sub: targetSubDeduct,
+        autoSub: isAutoSub,
         march: marchCount,
         perMarch: perMarch,
+        perMarchT11: perMarchT11,
+        perMarchT10: perMarchT10,
+        buffedCap: buffedCap,
+        ratio: ratioStr,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 }
 
-function copyResult() {
-    const valText = document.getElementById('resultValue').innerText.replace(/,/g, '');
-    if (!valText || valText === '0') return;
+function copyTextById(elementId) {
+    const valText = document.getElementById(elementId).innerText.replace(/,/g, '');
+    copyValue(valText);
+}
 
-    navigator.clipboard.writeText(valText).then(() => {
-        showToast("数値 (" + valText + ") をコピーしました");
-    }).catch(err => {
-        // フォールバック
+function copyValue(val) {
+    if (!val || val === '0') return;
+    navigator.clipboard.writeText(val).then(() => {
+        showToast("数値 (" + val + ") をコピーしました");
+    }).catch(() => {
         const tempInput = document.createElement('input');
-        tempInput.value = valText;
+        tempInput.value = val;
         document.body.appendChild(tempInput);
         tempInput.select();
         document.execCommand('copy');
         document.body.removeChild(tempInput);
-        showToast("数値 (" + valText + ") をコピーしました");
+        showToast("数値 (" + val + ") をコピーしました");
     });
 }
 
 function saveHistory(data) {
     let history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    // 先頭に追加
     history.unshift(data);
-    // 最大5件に制限
     if (history.length > 5) {
         history = history.slice(0, 5);
     }
@@ -136,25 +513,26 @@ function renderHistory() {
     }
 
     let html = '';
-    history.forEach((item, index) => {
-        const subInfo = item.sub > 0 ? ` (引く: ${item.sub.toLocaleString()})` : '';
+    history.forEach((item) => {
+        const subLabel = item.autoSub ? `サブ自動: -${item.sub.toLocaleString()}` : (item.sub > 0 ? `引く: -${item.sub.toLocaleString()}` : '');
+        const subText = subLabel ? ` (${subLabel})` : '';
+        const tierDetail = item.mode === 'mixed'
+            ? `<br><span style="color:#d97706; font-weight:bold;">T11: ${item.perMarchT11.toLocaleString()}</span> / <span style="color:#2563eb; font-weight:bold;">T10: ${item.perMarchT10.toLocaleString()}</span>`
+            : '';
+
         html += `
             <div class="history-item">
                 <div class="history-info">
-                    <span style="color:#888;">[${item.time}]</span> 盾: ${item.total.toLocaleString()}${subInfo} / ${item.march}行軍<br>
-                    <span class="history-val">1軍: ${item.perMarch.toLocaleString()}</span>
+                    <span style="color:#888;">[${item.time}]</span> 盾計: ${item.total.toLocaleString()}${subText} → <b>${item.march}軍</b>
+                    ${tierDetail}<br>
+                    <span class="history-val">1軍盾計: ${item.perMarch.toLocaleString()}</span>
+                    ${item.buffedCap > 0 ? `<span style="color:#666;"> (比率 ${item.ratio})</span>` : ''}
                 </div>
                 <button class="copy-btn" style="padding: 5px 10px; font-size: 12px;" onclick="copyValue('${item.perMarch}')">コピー</button>
             </div>
         `;
     });
     historyList.innerHTML = html;
-}
-
-function copyValue(val) {
-    navigator.clipboard.writeText(val).then(() => {
-        showToast("数値 (" + val + ") をコピーしました");
-    });
 }
 
 function clearHistory() {
