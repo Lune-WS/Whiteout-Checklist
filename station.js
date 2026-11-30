@@ -659,14 +659,19 @@ ${isEnemy ? '敵シールド切れ（奪還可能）' : 'シールド切れ（�
       const enemyLabelText = isEnemy ? ' [⚔️敵占領]' : '';
 
       if (!warningMap[dateKey]) {
-        warningMap[dateKey] = [];
+        warningMap[dateKey] = {
+          minRemain: remain,
+          items: []
+        };
+      } else if (remain < warningMap[dateKey].minRemain) {
+        warningMap[dateKey].minRemain = remain;
       }
 
-      warningMap[dateKey].push({
+      warningMap[dateKey].items.push({
         remain,
         html: `
 <div class="summary-item">
-<strong>Lv${station.level} ${escapeHtml(station.name)}：${timeOnlyStr}</strong>${enemyLabelHtml}
+<strong>Lv${station.level} ${escapeHtml(station.name)}：${dateKey} ${timeOnlyStr}</strong>${enemyLabelHtml}
 </div>
 `,
         text: `Lv${station.level} ${station.name}：${timeOnlyStr}${enemyLabelText}`
@@ -677,8 +682,13 @@ ${isEnemy ? '敵シールド切れ（奪還可能）' : 'シールド切れ（�
   const warningHtmlList = [];
   const copyTextLines = [];
 
-  Object.keys(warningMap).forEach((dateKey) => {
-    const items = warningMap[dateKey];
+  // 日付グループ自体を「最も早くシールドが切れる順（＝今日 → 明日）」に並び替え
+  const sortedDateKeys = Object.keys(warningMap).sort(
+    (a, b) => warningMap[a].minRemain - warningMap[b].minRemain
+  );
+
+  sortedDateKeys.forEach((dateKey) => {
+    const items = warningMap[dateKey].items;
     items.sort((a, b) => a.remain - b.remain);
 
     copyTextLines.push(`📅 ステーション ${dateKey}`);
