@@ -1,6 +1,6 @@
 /* ==========================================
-   Whiteout Checklist V5.2
-   script.js (イベントソート・チェック固定対応)
+   Whiteout Checklist V5.3
+   script.js (ToDo個別削除修正・定例2ステップ化)
 ========================================== */
 
 const STORAGE_INTERVALS = [
@@ -68,6 +68,7 @@ function init() {
     renderRepeat();
     renderEvents();
     renderOfficers();
+    renderFreeMemos();
     updateProgress();
     setupEvents();
     applyModeState();
@@ -97,7 +98,7 @@ function toggleHideTask(taskId) {
     renderCity();
     renderTime();
     updateProgress();
-    renderCharacters(); // キャラバーのパーセント表示も更新
+    renderCharacters();
 }
 
 function getCharProgressPercent(charName) {
@@ -557,7 +558,7 @@ function renderStationSummary() {
 }
 
 // ----------------------------------------------------
-// イベント描画関数（ソート順・移動なし・予告表示対応）
+// イベント描画関数
 // ----------------------------------------------------
 function renderEvents() {
     const container = document.getElementById("eventContainer");
@@ -580,7 +581,6 @@ function renderEvents() {
 
         let start = e.startDate ? new Date(e.startDate + "T00:00:00") : null;
         
-        // 開始日が未来の場合は「今後の予定（予告）」へ分離
         if (start && start > now && new Date(start.getFullYear(), start.getMonth(), start.getDate()) > todayStart) {
             upcomingEvents.push(itemData);
         } else {
@@ -588,7 +588,6 @@ function renderEvents() {
         }
     });
 
-    // 1. メインイベント（開催中＆終了済み）のソート：固定優先 → 終了日時が早い順（昇順）
     activeEvents.sort((a, b) => {
         const aPinned = !!a.isPinned;
         const bPinned = !!b.isPinned;
@@ -604,7 +603,6 @@ function renderEvents() {
         return aStartDate - bStartDate;
     });
 
-    // 2. 今後の予定（予告）のソート：開始日時が早い順（昇順）
     upcomingEvents.sort((a, b) => {
         const aStartDate = a.startDate ? new Date(a.startDate + "T00:00:00").getTime() : Infinity;
         const bStartDate = b.startDate ? new Date(b.startDate + "T00:00:00").getTime() : Infinity;
@@ -721,7 +719,6 @@ function editEvent(eventId) {
     renderEvents();
 }
 
-// チェックボックス操作時に位置が移動しないようにDOMを直接更新
 function toggleEventCheck(eventId, checked, inputEl) {
     const checkKey = `${currentCharacter}_check_event_${eventId}`;
     localStorage.setItem(checkKey, checked ? "1" : "0");
@@ -770,6 +767,13 @@ function escapeHtml(text) {
         .replaceAll("'", "&#39;");
 }
 
+// ----------------------------------------------------
+// ✅ ToDoリスト（ID重複防止＆個別削除対応）
+// ----------------------------------------------------
+function generateUniqueId() {
+    return `todo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function renderOfficers() {
     const container = document.getElementById("officerContainer");
     if (!container) return;
@@ -781,21 +785,39 @@ function renderOfficers() {
 
     let officers = JSON.parse(localStorage.getItem("officer_list") || "null");
     if (!officers) {
-        officers = DEFAULT_OFFICERS.map((t, idx) => ({ id: idx + 1, text: t, checked: false, author: "" }));
+        officers = DEFAULT_OFFICERS.map((t, idx) => ({ id: `init_${idx}_${Date.now()}`, text: t, checked: false, author: "" }));
         localStorage.setItem("officer_list", JSON.stringify(officers));
+    } else {
+        // 万が一IDが重複・欠損しているデータがあれば個別IDを振り直す
+        let fixed = false;
+        const seenIds = new Set();
+        officers = officers.map((o) => {
+            if (!o.id || seenIds.has(String(o.id))) {
+                fixed = true;
+                const newId = generateUniqueId();
+                seenIds.add(newId);
+                return { ...o, id: newId };
+            }
+            seenIds.add(String(o.id));
+            return o;
+        });
+        if (fixed) {
+            localStorage.setItem("officer_list", JSON.stringify(officers));
+        }
     }
 
     container.innerHTML = officers.map(o => {
+        const safeId = escapeHtml(String(o.id));
         const authorTag = o.author ? `<span style="font-size: 10px; background: #e0e0e0; padding: 2px 6px; border-radius: 4px; margin-right: 6px; font-weight: bold; color: #555;">${escapeHtml(o.author)}</span>` : "";
         
         return `
-            <div class="officer-item ${o.checked ? "checked" : ""}" style="display:flex; align-items:center;">
-                <input type="checkbox" ${o.checked ? "checked" : ""} onchange="toggleOfficer('${o.id}', this.checked)">
+            <div class="officer-item ${o.checked ? "checked" : ""}" data-todo-id="${safeId}" style="display:flex; align-items:center;">
+                <input type="checkbox" ${o.checked ? "checked" : ""} onchange="toggleOfficer('${safeId}', this.checked)">
                 <div style="flex-grow:1; display:flex; align-items:center; margin-left: 8px;">
                     ${authorTag}
                     <span>${escapeHtml(o.text)}</span>
                 </div>
-                <button type="button" class="officer-delete" onclick="deleteOfficer('${o.id}')">❌</button>
+                <button type="button" class="officer-delete" onclick="deleteOfficer('${safeId}')">❌</button>
             </div>
         `;
     }).join("");
@@ -822,6 +844,11 @@ function toggleOfficer(id, checked) {
     renderOfficers();
 }
 
+// ----------------------------------------------------
+// ⚡ 定例セット（ステップ1：イベント選択 → ステップ2：日付設定）
+// ----------------------------------------------------
+let pendingPresetData = null;
+
 function openPresetModal() {
     const modal = document.getElementById("presetModal");
     const charNameEl = document.getElementById("modalCharName");
@@ -829,16 +856,8 @@ function openPresetModal() {
         charNameEl.textContent = currentCharacter;
     }
 
-    const now = new Date();
-    const startDate = now.toISOString().slice(0, 10);
-    const endDateObj = new Date();
-    endDateObj.setDate(now.getDate() + 6);
-    const endDate = endDateObj.toISOString().slice(0, 10);
-
-    const startInput = document.getElementById("presetStartDate");
-    const endInput = document.getElementById("presetEndDate");
-    if (startInput) startInput.value = startDate;
-    if (endInput) endInput.value = endDate;
+    pendingPresetData = null;
+    backToPresetStep1();
 
     if (modal) modal.classList.remove("hidden");
 }
@@ -846,90 +865,112 @@ function openPresetModal() {
 function closePresetModal() {
     const modal = document.getElementById("presetModal");
     if (modal) modal.classList.add("hidden");
+    pendingPresetData = null;
 }
 
-function addPresetEvent(title, days, memoOverride = null) {
+function backToPresetStep1() {
+    document.getElementById("presetStep1")?.classList.remove("hidden");
+    document.getElementById("presetStep2")?.classList.add("hidden");
+}
+
+function formatDateLocal(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function goToPresetStep2(title, days, memoText, isGyosho = false) {
+    pendingPresetData = { title, days, memo: memoText, isGyosho };
+
+    const titleEl = document.getElementById("selectedPresetTitle");
+    const memoEl = document.getElementById("selectedPresetMemo");
+    if (titleEl) titleEl.textContent = title;
+    if (memoEl) memoEl.textContent = memoText ? `備考: ${memoText}` : "";
+
+    const now = new Date();
+    const startDateStr = formatDateLocal(now);
+    const endObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Math.max(0, days - 1));
+    const endDateStr = formatDateLocal(endObj);
+
+    const startInput = document.getElementById("presetStartDate");
+    const endInput = document.getElementById("presetEndDate");
+    if (startInput) startInput.value = startDateStr;
+    if (endInput) endInput.value = endDateStr;
+
+    document.getElementById("presetStep1")?.classList.add("hidden");
+    document.getElementById("presetStep2")?.classList.remove("hidden");
+}
+
+function onPresetStartDateChange() {
+    if (!pendingPresetData) return;
+    const startVal = document.getElementById("presetStartDate")?.value;
+    const endInput = document.getElementById("presetEndDate");
+    if (!startVal || !endInput) return;
+
+    const parts = startVal.split("-").map(Number);
+    const startObj = new Date(parts[0], parts[1] - 1, parts[2]);
+    const endObj = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate() + Math.max(0, pendingPresetData.days - 1));
+    endInput.value = formatDateLocal(endObj);
+}
+
+function selectPresetEvent(title, days, memoOverride = null) {
+    const memoText = memoOverride ? memoOverride : (days === 1 ? "1日開催イベント" : `${days}日間イベント`);
+    goToPresetStep2(title, days, memoText, false);
+}
+
+function selectGyoshoSet() {
+    goToPresetStep2("🐫 雪原行商（5項目セット一括追加）", 7, "護送1〜3回目＋支援護送＋略奪（7日間）", true);
+}
+
+function selectNensoEvent(selectedTime) {
+    goToPresetStep2("🌋 燃霜鉱区", 1, `エントリー: ${selectedTime} (${currentCharacter})`, false);
+}
+
+function confirmAddPreset() {
+    if (!pendingPresetData) return;
+
     let startDate = document.getElementById("presetStartDate")?.value;
     let endDate = document.getElementById("presetEndDate")?.value;
 
     if (!startDate) {
-        startDate = new Date().toISOString().slice(0, 10);
+        startDate = formatDateLocal(new Date());
     }
-    
-    if (!endDate || days === 1) {
-        const endDateObj = new Date(startDate);
-        endDateObj.setDate(endDateObj.getDate() + (days - 1));
-        endDate = endDateObj.toISOString().slice(0, 10);
-    }
-
-    const events = JSON.parse(localStorage.getItem(STORAGE?.events || "ws_events") || "[]");
-    events.push({
-        id: Date.now(),
-        title: title,
-        memo: memoOverride ? memoOverride : (days === 1 ? "1日開催イベント" : `${days}日間イベント`),
-        startDate: startDate,
-        endDate: endDate,
-        isPinned: false
-    });
-
-    localStorage.setItem(STORAGE?.events || "ws_events", JSON.stringify(events));
-    closePresetModal();
-    renderEvents();
-}
-
-function addGyoshoSet() {
-    let startDate = document.getElementById("presetStartDate")?.value;
-    let endDate = document.getElementById("presetEndDate")?.value;
-
-    if (!startDate) startDate = new Date().toISOString().slice(0, 10);
     if (!endDate) {
-        const endDateObj = new Date(startDate);
-        endDateObj.setDate(endDateObj.getDate() + 6);
-        endDate = endDateObj.toISOString().slice(0, 10);
+        endDate = startDate;
     }
 
     const events = JSON.parse(localStorage.getItem(STORAGE?.events || "ws_events") || "[]");
-    const nowId = Date.now();
 
-    const gyoshoItems = [
-        { title: "🐫 雪原行商: 護送 1回目", memo: "17:00 スタート" },
-        { title: "🐫 雪原行商: 護送 2回目", memo: "21:00 スタート" },
-        { title: "🐫 雪原行商: 護送 3回目", memo: "1:00 スタート" },
-        { title: "🤝 雪原行商: 支援護送", memo: "同盟員の護送を支援" },
-        { title: "⚔️ 雪原行商: 略奪", memo: "4回完了でチェック" }
-    ];
-
-    gyoshoItems.forEach((item, idx) => {
+    if (pendingPresetData.isGyosho) {
+        const nowId = Date.now();
+        const gyoshoItems = [
+            { title: "🐫 雪原行商: 護送 1回目", memo: "17:00 スタート" },
+            { title: "🐫 雪原行商: 護送 2回目", memo: "21:00 スタート" },
+            { title: "🐫 雪原行商: 護送 3回目", memo: "1:00 スタート" },
+            { title: "🤝 雪原行商: 支援護送", memo: "同盟員の護送を支援" },
+            { title: "⚔️ 雪原行商: 略奪", memo: "4回完了でチェック" }
+        ];
+        gyoshoItems.forEach((item, idx) => {
+            events.push({
+                id: `${nowId}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                title: item.title,
+                memo: item.memo,
+                startDate: startDate,
+                endDate: endDate,
+                isPinned: false
+            });
+        });
+    } else {
         events.push({
-            id: nowId + idx,
-            title: item.title,
-            memo: item.memo,
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: pendingPresetData.title,
+            memo: pendingPresetData.memo,
             startDate: startDate,
             endDate: endDate,
             isPinned: false
         });
-    });
-
-    localStorage.setItem(STORAGE?.events || "ws_events", JSON.stringify(events));
-    closePresetModal();
-    renderEvents();
-}
-
-function addNensoEvent(selectedTime) {
-    let startDate = document.getElementById("presetStartDate")?.value;
-    if (!startDate) {
-        startDate = new Date().toISOString().slice(0, 10);
     }
-
-    const events = JSON.parse(localStorage.getItem(STORAGE?.events || "ws_events") || "[]");
-    events.push({
-        id: Date.now(),
-        title: "🌋 燃霜鉱区",
-        memo: `エントリー: ${selectedTime} (${currentCharacter})`,
-        startDate: startDate,
-        endDate: startDate,
-        isPinned: false
-    });
 
     localStorage.setItem(STORAGE?.events || "ws_events", JSON.stringify(events));
     closePresetModal();
@@ -1000,7 +1041,7 @@ function setupEvents() {
             if (!title) return;
 
             const events = JSON.parse(localStorage.getItem(STORAGE?.events || "ws_events") || "[]");
-            events.push({ id: Date.now(), title, memo, startDate, endDate, isPinned: false });
+            events.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, title, memo, startDate, endDate, isPinned: false });
             localStorage.setItem(STORAGE?.events || "ws_events", JSON.stringify(events));
 
             titleInput.value = "";
@@ -1026,7 +1067,7 @@ function setupEvents() {
             if (!val) return;
 
             const officers = JSON.parse(localStorage.getItem("officer_list") || "[]");
-            officers.push({ id: Date.now(), text: val, checked: false, author: currentCharacter });
+            officers.push({ id: generateUniqueId(), text: val, checked: false, author: currentCharacter });
             localStorage.setItem("officer_list", JSON.stringify(officers));
 
             input.value = "";
@@ -1148,9 +1189,12 @@ function saveItemOrder(containerId, storageKey) {
         const officers = JSON.parse(localStorage.getItem(storageKey) || "[]");
         const newOfficers = [];
         container.querySelectorAll('.officer-item').forEach(el => {
-            const text = el.querySelector('span')?.textContent.trim();
-            const found = officers.find(o => o.text === text);
+            const todoId = el.getAttribute('data-todo-id');
+            const found = officers.find(o => String(o.id) === String(todoId));
             if (found && !newOfficers.includes(found)) newOfficers.push(found);
+        });
+        officers.forEach(o => {
+            if (!newOfficers.includes(o)) newOfficers.push(o);
         });
         if (newOfficers.length > 0) {
             localStorage.setItem(storageKey, JSON.stringify(newOfficers));
@@ -1205,6 +1249,7 @@ if (saveSettingsBtn) {
         SettingManager.save({ characters: chars, alliances: alliances });
     };
 }
+
 // ==========================================
 // 📝 がっつりメモ帳（定型文・長文保存）機能
 // ==========================================
@@ -1223,7 +1268,7 @@ function loadFreeMemos() {
     if (!memos || memos.length === 0) {
         memos = [
             {
-                id: Date.now(),
+                id: generateUniqueId(),
                 title: currentMemoScope === "common" ? "共通メモ①" : `${currentCharacter}のメモ①`,
                 content: ""
             }
@@ -1256,7 +1301,7 @@ function renderFreeMemos() {
             const isActive = String(m.id) === String(currentFreeMemoId);
             const preview = m.content ? m.content.replace(/\n/g, " ").slice(0, 24) : "（内容なし）";
             return `
-                <div class="memo-tab-item ${isActive ? "active" : ""}" onclick="selectFreeMemo('${m.id}')">
+                <div class="memo-tab-item ${isActive ? "active" : ""}" onclick="selectFreeMemo('${escapeHtml(String(m.id))}')">
                     <div class="memo-tab-title">${escapeHtml(m.title || "無題のメモ")}</div>
                     <div class="memo-tab-preview">${escapeHtml(preview)}</div>
                 </div>
@@ -1283,7 +1328,7 @@ function selectFreeMemo(id) {
 function createNewFreeMemo() {
     const memos = loadFreeMemos();
     const newMemo = {
-        id: Date.now(),
+        id: generateUniqueId(),
         title: `新規メモ ${memos.length + 1}`,
         content: ""
     };
@@ -1307,7 +1352,6 @@ function saveCurrentFreeMemo() {
         localStorage.setItem(getFreeMemoStorageKey(), JSON.stringify(memos));
         updateFreeMemoCount(target.content);
 
-        // 左側リストのタイトルとプレビューだけ即時更新
         const activeTab = document.querySelector(".memo-tab-item.active");
         if (activeTab) {
             activeTab.querySelector(".memo-tab-title").textContent = target.title || "無題のメモ";
@@ -1366,7 +1410,6 @@ function copyFreeMemoToClipboard() {
             }, 1800);
         }
     }).catch(() => {
-        // フォールバック
         contentInput.select();
         document.execCommand("copy");
         alert("クリップボードにコピーしました！");
