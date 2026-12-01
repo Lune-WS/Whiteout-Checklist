@@ -788,7 +788,6 @@ function renderOfficers() {
         officers = DEFAULT_OFFICERS.map((t, idx) => ({ id: `init_${idx}_${Date.now()}`, text: t, checked: false, author: "" }));
         localStorage.setItem("officer_list", JSON.stringify(officers));
     } else {
-        // 万が一IDが重複・欠損しているデータがあれば個別IDを振り直す
         let fixed = false;
         const seenIds = new Set();
         officers = officers.map((o) => {
@@ -880,8 +879,8 @@ function formatDateLocal(dateObj) {
     return `${y}-${m}-${d}`;
 }
 
-function goToPresetStep2(title, days, memoText, isGyosho = false) {
-    pendingPresetData = { title, days, memo: memoText, isGyosho };
+function goToPresetStep2(title, days, memoText, setType = null) {
+    pendingPresetData = { title, days, memo: memoText, setType };
 
     const titleEl = document.getElementById("selectedPresetTitle");
     const memoEl = document.getElementById("selectedPresetMemo");
@@ -916,15 +915,19 @@ function onPresetStartDateChange() {
 
 function selectPresetEvent(title, days, memoOverride = null) {
     const memoText = memoOverride ? memoOverride : (days === 1 ? "1日開催イベント" : `${days}日間イベント`);
-    goToPresetStep2(title, days, memoText, false);
+    goToPresetStep2(title, days, memoText, null);
 }
 
 function selectGyoshoSet() {
-    goToPresetStep2("🐫 雪原行商（5項目セット一括追加）", 7, "護送1〜3回目＋支援護送＋略奪（7日間）", true);
+    goToPresetStep2("🐫 雪原行商（5項目セット一括追加）", 7, "護送1〜3回目＋支援護送＋略奪（7日間）", "gyosho");
+}
+
+function selectHyokaSet() {
+    goToPresetStep2("🔥 氷火戦歌リーグ（3項目セット一括追加）", 7, "リーグ本体＋リーグミッション＋ショップ（7日間）", "hyoka");
 }
 
 function selectNensoEvent(selectedTime) {
-    goToPresetStep2("🌋 燃霜鉱区", 1, `エントリー: ${selectedTime} (${currentCharacter})`, false);
+    goToPresetStep2("🌋 燃霜鉱区", 1, `エントリー: ${selectedTime} (${currentCharacter})`, null);
 }
 
 function confirmAddPreset() {
@@ -941,9 +944,9 @@ function confirmAddPreset() {
     }
 
     const events = JSON.parse(localStorage.getItem(STORAGE?.events || "ws_events") || "[]");
+    const nowId = Date.now();
 
-    if (pendingPresetData.isGyosho) {
-        const nowId = Date.now();
+    if (pendingPresetData.setType === "gyosho") {
         const gyoshoItems = [
             { title: "🐫 雪原行商: 護送 1回目", memo: "17:00 スタート" },
             { title: "🐫 雪原行商: 護送 2回目", memo: "21:00 スタート" },
@@ -961,9 +964,25 @@ function confirmAddPreset() {
                 isPinned: false
             });
         });
+    } else if (pendingPresetData.setType === "hyoka") {
+        const hyokaItems = [
+            { title: "🔥 氷火戦歌リーグ", memo: "月火エントリー／水曜予選／木曜〜投票" },
+            { title: "🎯 氷火戦歌: リーグミッション", memo: "デイリータスク消化" },
+            { title: "🛒 氷火戦歌: ショップ", memo: "交換忘れ注意" }
+        ];
+        hyokaItems.forEach((item, idx) => {
+            events.push({
+                id: `${nowId}_hyoka_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                title: item.title,
+                memo: item.memo,
+                startDate: startDate,
+                endDate: endDate,
+                isPinned: false
+            });
+        });
     } else {
         events.push({
-            id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            id: `${nowId}_${Math.random().toString(36).slice(2, 6)}`,
             title: pendingPresetData.title,
             memo: pendingPresetData.memo,
             startDate: startDate,
