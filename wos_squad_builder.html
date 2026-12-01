@@ -63,6 +63,9 @@
   <!-- トースト通知 -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- バックアップ復元用の非表示ファイル入力 -->
+  <input type="file" id="importBackupInput" accept=".json,application/json" class="hidden" />
+
   <!-- 上部ツールバー -->
   <header class="sticky top-0 z-30 bg-[#12161f]/95 border-b border-[#2a6ea6]/60 px-2 sm:px-4 py-2 shadow-lg">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -88,7 +91,7 @@
         </button>
       </div>
 
-      <!-- 右側：重複許可・コピー・画像保存・英雄追加・初期英雄復元 -->
+      <!-- 右側：重複許可・コピー・画像保存・英雄追加・バックアップ -->
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
         <label class="flex items-center gap-1.5 bg-[#1a202c] border border-[#2a6ea6]/80 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold text-slate-200 hover:border-sky-400 transition">
           <input type="checkbox" id="allowDuplicateToggle" class="accent-[#2574b5]" />
@@ -106,6 +109,16 @@
         <button id="openCustomHeroModalBtn" class="flex items-center gap-1 bg-amber-600/90 hover:bg-amber-500 text-white rounded-lg px-2.5 py-1.5 text-xs font-bold shadow transition">
           <span>＋</span><span class="hidden sm:inline">英雄追加</span>
         </button>
+
+        <!-- バックアップ保存・復元 -->
+        <div class="flex items-center rounded-lg overflow-hidden border border-emerald-600/70 bg-[#1a202c]">
+          <button id="exportBackupBtn" title="全データ（画像・設定・編成）をファイルに保存" class="flex items-center gap-1 bg-emerald-700/80 hover:bg-emerald-600 text-white px-2.5 py-1.5 text-xs font-bold transition">
+            <span>💾</span><span class="hidden md:inline">保存</span>
+          </button>
+          <button id="importBackupBtn" title="バックアップファイルから復元" class="flex items-center gap-1 bg-[#1e293b] hover:bg-emerald-700/60 text-emerald-300 hover:text-white border-l border-emerald-600/50 px-2.5 py-1.5 text-xs font-bold transition">
+            <span>📂</span><span class="hidden md:inline">復元</span>
+          </button>
+        </div>
 
         <button id="restoreHeroesBtn" title="削除した初期英雄をリストに復元" class="hidden items-center gap-1 bg-[#1e293b] hover:bg-emerald-700/80 text-emerald-300 hover:text-white border border-emerald-600/60 rounded-lg px-2.5 py-1.5 text-xs font-bold transition">
           <span>🔄</span><span class="hidden md:inline">初期英雄復元</span>
@@ -434,7 +447,7 @@
   <div id="confirmModal" class="fixed inset-0 z-50 bg-black/75 hidden items-center justify-center p-4">
     <div class="bg-[#1a202c] border border-[#2a6ea6] rounded-xl max-w-sm w-full p-4 shadow-2xl">
       <h3 class="text-base font-bold text-amber-300 mb-2">確認</h3>
-      <p id="confirmMessage" class="text-xs sm:text-sm text-slate-200 mb-4"></p>
+      <p id="confirmMessage" class="text-xs sm:text-sm text-slate-200 mb-4 whitespace-pre-line"></p>
       <div class="flex justify-end gap-2">
         <button id="cancelConfirmBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">キャンセル</button>
         <button id="okConfirmBtn" class="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">実行</button>
@@ -555,77 +568,147 @@
 
     let editingHeroTempImage = null;
 
+    function applyParsedState(parsed) {
+      if (!parsed || typeof parsed !== 'object') return false;
+      if (Array.isArray(parsed.presets) && parsed.presets.length > 0) {
+        state.presets = parsed.presets;
+        state.presets.forEach(p => {
+          p.squads.forEach(sq => {
+            if (!sq.ratio) sq.ratio = createDefaultRatio();
+          });
+        });
+      }
+      if (typeof parsed.currentPresetIndex === 'number') {
+        state.currentPresetIndex = Math.max(0, Math.min(parsed.currentPresetIndex, state.presets.length - 1));
+      }
+      if (typeof parsed.allowDuplicate === 'boolean') state.allowDuplicate = parsed.allowDuplicate;
+      if (Array.isArray(parsed.customHeroes)) state.customHeroes = parsed.customHeroes;
+      if (parsed.heroOverrides && typeof parsed.heroOverrides === 'object') {
+        state.heroOverrides = parsed.heroOverrides;
+        if (state.heroOverrides.g1_jasser && state.heroOverrides.g1_jasser.name === 'ジャスミン(SR)') {
+          state.heroOverrides.g1_jasser.name = 'ジャセル';
+          state.heroOverrides.g1_jasser.type = 'bow';
+        }
+        if (state.heroOverrides.g1_cloris && state.heroOverrides.g1_cloris.name === 'クラーク') {
+          state.heroOverrides.g1_cloris.name = 'クラリス';
+          state.heroOverrides.g1_cloris.type = 'bow';
+        }
+        if (state.heroOverrides.g1_eugene && state.heroOverrides.g1_eugene.name === 'ユーニス') {
+          state.heroOverrides.g1_eugene.name = 'ユージーン';
+          state.heroOverrides.g1_eugene.type = 'shield';
+        }
+      }
+      if (Array.isArray(parsed.deletedHeroIds)) state.deletedHeroIds = parsed.deletedHeroIds;
+      if (typeof parsed.maxGen === 'number') state.maxGen = parsed.maxGen;
+      if (parsed.marchSettings && typeof parsed.marchSettings === 'object') {
+        const loadedPetLv = Number(parsed.marchSettings.petLevel);
+        const loadedCyril4 = Number(parsed.marchSettings.cyrilSkill4Level);
+        state.marchSettings = {
+          ...state.marchSettings,
+          ...parsed.marchSettings,
+          petLevel: (!isNaN(loadedPetLv) && loadedPetLv >= 0 && loadedPetLv <= 10) ? loadedPetLv : 0,
+          cyrilSkill4Level: (!isNaN(loadedCyril4) && loadedCyril4 >= 0 && loadedCyril4 <= 10) ? loadedCyril4 : 0,
+          totalTroops: {
+            shield: 0,
+            spear: 0,
+            bow: 0,
+            ...(parsed.marchSettings.totalTroops || {})
+          }
+        };
+      }
+      return true;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('wos_squad_builder_v1');
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.presets) && parsed.presets.length > 0) {
-            state.presets = parsed.presets;
-            state.presets.forEach(p => {
-              p.squads.forEach(sq => {
-                if (!sq.ratio) sq.ratio = createDefaultRatio();
-              });
-            });
-          }
-          if (typeof parsed.currentPresetIndex === 'number') state.currentPresetIndex = Math.min(parsed.currentPresetIndex, state.presets.length - 1);
-          if (typeof parsed.allowDuplicate === 'boolean') state.allowDuplicate = parsed.allowDuplicate;
-          if (Array.isArray(parsed.customHeroes)) state.customHeroes = parsed.customHeroes;
-          if (parsed.heroOverrides && typeof parsed.heroOverrides === 'object') {
-            state.heroOverrides = parsed.heroOverrides;
-            // 旧データの誤記名を自動補正
-            if (state.heroOverrides.g1_jasser && state.heroOverrides.g1_jasser.name === 'ジャスミン(SR)') {
-              state.heroOverrides.g1_jasser.name = 'ジャセル';
-              state.heroOverrides.g1_jasser.type = 'bow';
-            }
-            if (state.heroOverrides.g1_cloris && state.heroOverrides.g1_cloris.name === 'クラーク') {
-              state.heroOverrides.g1_cloris.name = 'クラリス';
-              state.heroOverrides.g1_cloris.type = 'bow';
-            }
-            if (state.heroOverrides.g1_eugene && state.heroOverrides.g1_eugene.name === 'ユーニス') {
-              state.heroOverrides.g1_eugene.name = 'ユージーン';
-              state.heroOverrides.g1_eugene.type = 'shield';
-            }
-          }
-          if (Array.isArray(parsed.deletedHeroIds)) state.deletedHeroIds = parsed.deletedHeroIds;
-          if (typeof parsed.maxGen === 'number') state.maxGen = parsed.maxGen;
-          if (parsed.marchSettings && typeof parsed.marchSettings === 'object') {
-            const loadedPetLv = Number(parsed.marchSettings.petLevel);
-            const loadedCyril4 = Number(parsed.marchSettings.cyrilSkill4Level);
-            state.marchSettings = {
-              ...state.marchSettings,
-              ...parsed.marchSettings,
-              petLevel: (!isNaN(loadedPetLv) && loadedPetLv >= 0 && loadedPetLv <= 10) ? loadedPetLv : 0,
-              cyrilSkill4Level: (!isNaN(loadedCyril4) && loadedCyril4 >= 0 && loadedCyril4 <= 10) ? loadedCyril4 : 0,
-              totalTroops: {
-                shield: 0,
-                spear: 0,
-                bow: 0,
-                ...(parsed.marchSettings.totalTroops || {})
-              }
-            };
-          }
+          applyParsedState(JSON.parse(raw));
         }
       } catch (e) {
         console.error('loadState error:', e);
       }
     }
 
+    function getSerializableState() {
+      return {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        presets: state.presets,
+        currentPresetIndex: state.currentPresetIndex,
+        allowDuplicate: state.allowDuplicate,
+        customHeroes: state.customHeroes,
+        heroOverrides: state.heroOverrides,
+        deletedHeroIds: state.deletedHeroIds,
+        maxGen: state.maxGen,
+        marchSettings: state.marchSettings
+      };
+    }
+
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          presets: state.presets,
-          currentPresetIndex: state.currentPresetIndex,
-          allowDuplicate: state.allowDuplicate,
-          customHeroes: state.customHeroes,
-          heroOverrides: state.heroOverrides,
-          deletedHeroIds: state.deletedHeroIds,
-          maxGen: state.maxGen,
-          marchSettings: state.marchSettings
-        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableState()));
       } catch (e) {
-        showToast('保存容量の上限に達しました。不要な画像を減らしてください。', 'error');
+        showToast('保存容量の上限に達しました。バックアップ保存を推奨します。', 'error');
       }
+    }
+
+    function exportBackupFile() {
+      try {
+        const data = getSerializableState();
+        const jsonStr = JSON.stringify(data, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const dateTag = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `wos_squad_backup_${dateTag}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast('バックアップファイルを保存しました！', 'success');
+      } catch (err) {
+        showToast('バックアップの書き出しに失敗しました', 'error');
+      }
+    }
+
+    function handleImportBackupFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.presets)) {
+            showToast('有効なバックアップファイルではありません', 'error');
+            return;
+          }
+
+          const customCount = Array.isArray(parsed.customHeroes) ? parsed.customHeroes.length : 0;
+          const overrideCount = parsed.heroOverrides ? Object.keys(parsed.heroOverrides).length : 0;
+          const exportedDate = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('ja-JP') : '不明';
+
+          showConfirm(
+            `バックアップデータを復元しますか？\n（現在のデータはこのファイルの内容で上書きされます）\n\n・保存日時: ${exportedDate}\n・追加英雄: ${customCount}名 / 画像・編集上書き: ${overrideCount}件`,
+            () => {
+              applyParsedState(parsed);
+              state.selectedSlot = null;
+              document.getElementById('allowDuplicateToggle').checked = state.allowDuplicate;
+              saveState();
+              renderAll();
+              showToast('バックアップからデータを復元しました！', 'success');
+            }
+          );
+        } catch (err) {
+          showToast('ファイルの読み込みに失敗しました（JSON形式エラー）', 'error');
+        }
+      };
+      reader.readAsText(file);
     }
 
     function getGenNumber(genStr) {
@@ -1299,6 +1382,19 @@
     }
 
     function initEvents() {
+      // バックアップ保存・復元
+      document.getElementById('exportBackupBtn').onclick = exportBackupFile;
+      document.getElementById('importBackupBtn').onclick = () => {
+        const input = document.getElementById('importBackupInput');
+        input.value = '';
+        input.click();
+      };
+      document.getElementById('importBackupInput').onchange = (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImportBackupFile(e.target.files[0]);
+        }
+      };
+
       document.getElementById('presetSelect').onchange = (e) => {
         state.currentPresetIndex = Number(e.target.value);
         state.selectedSlot = null;
