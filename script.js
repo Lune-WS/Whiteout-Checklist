@@ -1,6 +1,6 @@
 /* ==========================================
-   Whiteout Checklist V5.3
-   script.js (ToDo個別削除修正・定例2ステップ化)
+   Whiteout Checklist V5.4
+   script.js (ToDo編集ボタン追加済み)
 ========================================== */
 
 const STORAGE_INTERVALS = [
@@ -768,7 +768,7 @@ function escapeHtml(text) {
 }
 
 // ----------------------------------------------------
-// ✅ ToDoリスト（ID重複防止＆個別削除対応）
+// ✅ ToDoリスト（ID重複防止・個別削除・編集対応）
 // ----------------------------------------------------
 function generateUniqueId() {
     return `todo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -816,12 +816,34 @@ function renderOfficers() {
                     ${authorTag}
                     <span>${escapeHtml(o.text)}</span>
                 </div>
-                <button type="button" class="officer-delete" onclick="deleteOfficer('${safeId}')">❌</button>
+                <div style="display:flex; gap:4px;">
+                    <button type="button" class="officer-delete" onclick="editOfficer('${safeId}')" title="編集">✏️</button>
+                    <button type="button" class="officer-delete" onclick="deleteOfficer('${safeId}')" title="削除">❌</button>
+                </div>
             </div>
         `;
     }).join("");
 
     initListSortable();
+}
+
+function editOfficer(id) {
+    let officers = JSON.parse(localStorage.getItem("officer_list") || "[]");
+    const target = officers.find(o => String(o.id) === String(id));
+    if (!target) return;
+
+    const newText = prompt("ToDoの内容を修正:", target.text);
+    if (newText === null) return;
+
+    const trimmed = newText.trim();
+    if (!trimmed) {
+        alert("内容を入力してください。");
+        return;
+    }
+
+    target.text = trimmed;
+    localStorage.setItem("officer_list", JSON.stringify(officers));
+    renderOfficers();
 }
 
 function deleteOfficer(id) {
@@ -1434,3 +1456,9 @@ function copyFreeMemoToClipboard() {
         alert("クリップボードにコピーしました！");
     });
 }
+```[cite: 3]
+
+**反映手順**
+1. VS Code で `script.js` を開く
+2. `Ctrl + A` で全選択してから貼り付け（上書き）して `Ctrl + S` で保存
+3. ブラウザを再読み込み（GitHub Pages に反映する場合はいつも通りプッシュ）すると、ToDoリストの各項目の右に「✏️」ボタンが表示されて編集できるようになります！
