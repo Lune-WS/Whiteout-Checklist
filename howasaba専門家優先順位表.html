@@ -383,6 +383,7 @@
 const COST_TABLE = {
   agnes:   [5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
   cyril:   [5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+  justice: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
   holger:  [8, 16, 24, 32, 40, 48, 56, 64, 72, 80],
   bard:    [6, 12, 18, 24, 30, 36, 42, 48, 54, 60],
   casey:   [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
@@ -410,6 +411,14 @@ const MASTER_HEROS = {
     s1: '包囲狩猟(熊集結容量+30,000)', s2: 'リサイクル(経験パーツ100Pt×5)', s3: '武装特化(精錬エナジー源石×5)', s4: '巨熊キラー(熊出征部隊容量+30,000)',
     maxLvs: [10, 5, 5, 10], // シリル: 10, 5, 5, 10
     baseScore: 90, weights: [15, 80, 85, 95], isRally: [true, false, false, false], order: [3, 2, 1, 0]
+  },
+  justice: { 
+    name: 'ジャスティス', use: '【内政・報酬増加】王国の光宝箱・蛍焔石・ペット宝探し', 
+    talent: '天賦: 往日の栄光（探検累計60分毎に王国の光宝箱×3/日最大10）', costFactor: 1.25,
+    tags: ['resource', 'event'],
+    s1: '蛍焔の輝き(地底掃討の蛍焔石+20%)', s2: '秘宝探索(ペット宝探し+2回/35%で報酬2倍)', s3: '秘宝外交家(巨獣集結毎に王国の光宝箱×5/日最大10)', s4: '秘宝を追う旅人(旅4回毎に王国の光宝箱/日最大20)',
+    maxLvs: [10, 10, 10, 10],
+    baseScore: 88, weights: [90, 95, 75, 75], isRally: [false, false, false, false], order: [1, 0, 2, 3]
   },
   bard: { 
     name: 'バルド', use: '【同盟イベント】総動員・争覇戦・クレイジージョイ', 
@@ -602,7 +611,7 @@ function getHeroLv(heroId) {
 }
 
 function handleHeroLvChange(heroId, val) {
-  if (!appData[currentAccIdx].heroLvs) acc.heroLvs = {};
+  if (!appData[currentAccIdx].heroLvs) appData[currentAccIdx].heroLvs = {};
   appData[currentAccIdx].heroLvs[heroId] = parseInt(val) || 1;
   saveData();
 }
