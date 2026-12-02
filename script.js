@@ -1456,9 +1456,3 @@ function copyFreeMemoToClipboard() {
         alert("クリップボードにコピーしました！");
     });
 }
-```[cite: 3]
-
-**反映手順**
-1. VS Code で `script.js` を開く
-2. `Ctrl + A` で全選択してから貼り付け（上書き）して `Ctrl + S` で保存
-3. ブラウザを再読み込み（GitHub Pages に反映する場合はいつも通りプッシュ）すると、ToDoリストの各項目の右に「✏️」ボタンが表示されて編集できるようになります！
