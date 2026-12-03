@@ -783,6 +783,9 @@ function renderOfficers() {
         officerCard.style.display = ""; 
     }
 
+    const settings = SettingManager.get();
+    const characters = settings.characters || [];
+
     let officers = JSON.parse(localStorage.getItem("officer_list") || "null");
     if (!officers) {
         officers = DEFAULT_OFFICERS.map((t, idx) => ({ id: `init_${idx}_${Date.now()}`, text: t, checked: false, author: "" }));
@@ -807,16 +810,20 @@ function renderOfficers() {
 
     container.innerHTML = officers.map(o => {
         const safeId = escapeHtml(String(o.id));
-        const authorTag = o.author ? `<span style="font-size: 10px; background: #e0e0e0; padding: 2px 6px; border-radius: 4px; margin-right: 6px; font-weight: bold; color: #555;">${escapeHtml(o.author)}</span>` : "";
+        const charIdx = o.author ? characters.indexOf(o.author) : -1;
+        const badgeColorClass = charIdx >= 0 ? `char-color-${charIdx % 6}` : "char-color-default";
+        const authorTag = o.author
+            ? `<span class="todo-author-badge ${badgeColorClass}">${escapeHtml(o.author)}</span>`
+            : "";
         
         return `
             <div class="officer-item ${o.checked ? "checked" : ""}" data-todo-id="${safeId}" style="display:flex; align-items:center;">
                 <input type="checkbox" ${o.checked ? "checked" : ""} onchange="toggleOfficer('${safeId}', this.checked)">
-                <div style="flex-grow:1; display:flex; align-items:center; margin-left: 8px;">
+                <div style="flex-grow:1; display:flex; align-items:center; margin-left: 8px; min-width: 0;">
                     ${authorTag}
-                    <span>${escapeHtml(o.text)}</span>
+                    <span style="word-break: break-word;">${escapeHtml(o.text)}</span>
                 </div>
-                <div style="display:flex; gap:4px;">
+                <div style="display:flex; gap:4px; flex-shrink:0;">
                     <button type="button" class="officer-delete" onclick="editOfficer('${safeId}')" title="編集">✏️</button>
                     <button type="button" class="officer-delete" onclick="deleteOfficer('${safeId}')" title="削除">❌</button>
                 </div>
