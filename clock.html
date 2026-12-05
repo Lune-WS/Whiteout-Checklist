@@ -34,11 +34,46 @@
             margin-bottom: 12px;
             box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
         }
+        .clock-card.utc-mode {
+            border-color: #a855f7;
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.25);
+        }
+        .clock-header-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+        }
         .date-display {
             font-size: 13px;
             color: #94a3b8;
             font-weight: 600;
             letter-spacing: 0.5px;
+        }
+        .tz-badge {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #0284c7;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+        }
+        .clock-card.utc-mode .tz-badge {
+            background: #9333ea;
+        }
+        .clock-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: baseline;
+            gap: 16px;
+        }
+        .now-time-group {
+            display: inline-flex;
+            align-items: baseline;
         }
         .time-display {
             font-size: 46px;
@@ -54,8 +89,30 @@
             font-weight: bold;
             font-family: 'Courier New', Courier, monospace;
         }
+        .plus5-box {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 4px 12px;
+        }
+        .plus5-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #4ade80;
+            letter-spacing: 0.5px;
+        }
+        .plus5-time {
+            font-size: 28px;
+            font-weight: 800;
+            font-family: 'Courier New', Courier, monospace;
+            color: #4ade80;
+            line-height: 1.1;
+        }
 
-        /* モード切替・連動コントロール */
+        /* モード切替・連動・タイムゾーンコントロール */
         .top-controls {
             display: flex;
             flex-wrap: wrap;
@@ -72,7 +129,7 @@
             display: flex;
             gap: 6px;
             flex: 1;
-            min-width: 280px;
+            min-width: 260px;
         }
         .tab-btn {
             flex: 1;
@@ -92,6 +149,37 @@
             border-color: #38bdf8;
             box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
         }
+        .right-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .tz-switch {
+            display: inline-flex;
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .tz-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 8px 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .tz-btn.active.jst {
+            background: #0284c7;
+            color: #ffffff;
+        }
+        .tz-btn.active.utc {
+            background: #9333ea;
+            color: #ffffff;
+        }
         .sync-toggle {
             display: flex;
             align-items: center;
@@ -100,7 +188,7 @@
             font-weight: bold;
             color: #f1f5f9;
             background: #0f172a;
-            padding: 8px 12px;
+            padding: 8px 10px;
             border-radius: 6px;
             border: 1px solid #475569;
             cursor: pointer;
@@ -307,6 +395,52 @@
             color: #f87171;
         }
 
+        /* 敵着弾時刻エリア */
+        .impact-row {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #1e293b;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .impact-info {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            text-align: left;
+        }
+        .impact-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #f472b6;
+        }
+        .impact-time {
+            font-size: 17px;
+            font-weight: 800;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fbcfe8;
+            letter-spacing: 0.5px;
+        }
+        .copy-impact-btn {
+            background: #334155;
+            border: 1px solid #64748b;
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+        .copy-impact-btn:hover {
+            background: #475569;
+            border-color: #f472b6;
+        }
+
         /* メモカード */
         .memo-card {
             background: #1e293b;
@@ -342,16 +476,22 @@
 <body>
 
 <div class="container">
-    <!-- モード切替 & 敵情報連動スイッチ -->
+    <!-- モード切替 & タイムゾーン & 敵情報連動スイッチ -->
     <div class="top-controls">
         <div class="tabs">
             <button class="tab-btn active" id="tab1Btn" onclick="switchMode(1)">① 敵行軍から計算</button>
             <button class="tab-btn" id="tab2Btn" onclick="switchMode(2)">② 目標着弾時刻から計算</button>
         </div>
-        <label class="sync-toggle" title="アカウント1の敵情報/目標時刻をアカウント2に自動連動">
-            <input type="checkbox" id="syncEnemyCheck" onchange="onSyncToggle()">
-            🔗 Acc1の敵情報をAcc2へ同期
-        </label>
+        <div class="right-controls">
+            <div class="tz-switch" title="時計と計算結果の表示タイムゾーン切替">
+                <button class="tz-btn active jst" id="tzJstBtn" onclick="setTimeZone('JST')">JST (日本)</button>
+                <button class="tz-btn utc" id="tzUtcBtn" onclick="setTimeZone('UTC')">UTC (世界)</button>
+            </div>
+            <label class="sync-toggle" title="アカウント1の敵情報/目標時刻をアカウント2に自動連動">
+                <input type="checkbox" id="syncEnemyCheck" onchange="onSyncToggle()">
+                🔗 Acc1→Acc2同期
+            </label>
+        </div>
     </div>
 
     <!-- 2アカウント Grid -->
@@ -418,7 +558,7 @@
                 <!-- モード2: 目標時間 -->
                 <div id="acc1Mode2" style="display: none;">
                     <div class="input-group">
-                        <label>🎯 目標の着弾時刻（時・分・秒）</label>
+                        <label id="targetLabel1">🎯 目標の着弾時刻（JST・時・分・秒）</label>
                         <div class="time-inputs">
                             <input type="number" id="targetHour1" placeholder="時" min="0" max="23" oninput="normalizeAndSave(1)"><span>時</span>
                             <input type="number" id="targetMin1" placeholder="分" min="0" max="59" oninput="normalizeAndSave(1)"><span>分</span>
@@ -430,9 +570,16 @@
 
             <!-- 結果表示 -->
             <div class="result-box" id="resBox1">
-                <div class="result-label">発射推奨時刻</div>
+                <div class="result-label" id="resLabel1">発射推奨時刻 (JST)</div>
                 <div class="result-value" id="result1">--:--:--</div>
                 <div class="sub-result" id="subResult1">-</div>
+                <div class="impact-row">
+                    <div class="impact-info">
+                        <span class="impact-label" id="impactLabel1">💥 敵着弾 (JST)</span>
+                        <span class="impact-time" id="impactTime1">--:--:--</span>
+                    </div>
+                    <button class="copy-impact-btn" id="copyBtn1" onclick="copyImpactInfo(1)">📋 共有コピー</button>
+                </div>
             </div>
         </div>
 
@@ -497,7 +644,7 @@
                 <!-- モード2: 目標時間 -->
                 <div id="acc2Mode2" style="display: none;">
                     <div class="input-group">
-                        <label>🎯 目標の着弾時刻（時・分・秒）</label>
+                        <label id="targetLabel2">🎯 目標の着弾時刻（JST・時・分・秒）</label>
                         <div class="time-inputs">
                             <input type="number" id="targetHour2" placeholder="時" min="0" max="23" oninput="normalizeAndSave(2)"><span>時</span>
                             <input type="number" id="targetMin2" placeholder="分" min="0" max="59" oninput="normalizeAndSave(2)"><span>分</span>
@@ -509,19 +656,35 @@
 
             <!-- 結果表示 -->
             <div class="result-box" id="resBox2">
-                <div class="result-label">発射推奨時刻</div>
+                <div class="result-label" id="resLabel2">発射推奨時刻 (JST)</div>
                 <div class="result-value" id="result2">--:--:--</div>
                 <div class="sub-result" id="subResult2">-</div>
+                <div class="impact-row">
+                    <div class="impact-info">
+                        <span class="impact-label" id="impactLabel2">💥 敵着弾 (JST)</span>
+                        <span class="impact-time" id="impactTime2">--:--:--</span>
+                    </div>
+                    <button class="copy-impact-btn" id="copyBtn2" onclick="copyImpactInfo(2)">📋 共有コピー</button>
+                </div>
             </div>
         </div>
 
     </div>
 
-    <!-- 1. 共通時計 -->
-    <div class="clock-card">
-        <div class="date-display" id="dateMain">----年--月--日(-)</div>
-        <div>
-            <span class="time-display" id="timeMain">00:00:00</span><span class="ms-display" id="timeMs">.00</span>
+    <!-- 1. 共通時計（現在時刻 ＋ 5分後） -->
+    <div class="clock-card" id="clockCard">
+        <div class="clock-header-row">
+            <div class="date-display" id="dateMain">----年--月--日(-)</div>
+            <span class="tz-badge" id="tzBadge">JST (UTC+9)</span>
+        </div>
+        <div class="clock-row">
+            <div class="now-time-group">
+                <span class="time-display" id="timeMain">00:00:00</span><span class="ms-display" id="timeMs">.00</span>
+            </div>
+            <div class="plus5-box" title="現在時刻から5分後の集結発車目安">
+                <span class="plus5-label">5分後</span>
+                <span class="plus5-time" id="timePlus5">00:05:00</span>
+            </div>
         </div>
     </div>
 
@@ -536,8 +699,40 @@
 
 <script>
     let currentMode = 1;
+    let timeZoneMode = 'JST'; // 'JST' or 'UTC'
     let baseGatherTotalSec = { 1: 0, 2: 0 };
     let baseTimestamp = { 1: 0, 2: 0 };
+    let latestImpactStr = { 1: "", 2: "" };
+
+    // タイムゾーン切替
+    function setTimeZone(tz, skipSave = false) {
+        timeZoneMode = tz;
+        const jstBtn = document.getElementById('tzJstBtn');
+        const utcBtn = document.getElementById('tzUtcBtn');
+        const clockCard = document.getElementById('clockCard');
+        const tzBadge = document.getElementById('tzBadge');
+
+        if (tz === 'UTC') {
+            jstBtn.classList.remove('active');
+            utcBtn.classList.add('active');
+            clockCard.classList.add('utc-mode');
+            tzBadge.innerText = 'UTC (世界標準時)';
+        } else {
+            utcBtn.classList.remove('active');
+            jstBtn.classList.add('active');
+            clockCard.classList.remove('utc-mode');
+            tzBadge.innerText = 'JST (UTC+9)';
+        }
+
+        for (let i = 1; i <= 2; i++) {
+            document.getElementById(`resLabel${i}`).innerText = `発射推奨時刻 (${tz})`;
+            document.getElementById(`impactLabel${i}`).innerText = `💥 敵着弾 (${tz})`;
+            document.getElementById(`targetLabel${i}`).innerText = `🎯 目標の着弾時刻（${tz}・時・分・秒）`;
+        }
+
+        if (!skipSave) saveUserData();
+        mainLoop();
+    }
 
     // モード切り替え (1: 敵行軍から, 2: 目標時刻から)
     function switchMode(mode) {
@@ -694,25 +889,63 @@
         return (m * 60) + s;
     }
 
+    // タイムゾーンに応じた表示用Date（JST: UTC+9 / UTC: UTC+0）
+    function getShiftedDate(timestamp) {
+        const offsetMs = (timeZoneMode === 'JST') ? 9 * 3600 * 1000 : 0;
+        return new Date(timestamp + offsetMs);
+    }
+
+    function formatHMS(timestamp) {
+        const d = getShiftedDate(timestamp);
+        const h = String(d.getUTCHours()).padStart(2, '0');
+        const m = String(d.getUTCMinutes()).padStart(2, '0');
+        const s = String(d.getUTCSeconds()).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+    }
+
+    // 敵着弾時刻の共有コピー
+    function copyImpactInfo(accNum) {
+        const impact = latestImpactStr[accNum];
+        if (!impact) return;
+
+        const text = `敵着弾 ${impact} (${timeZoneMode})`;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById(`copyBtn${accNum}`);
+            const orig = btn.innerText;
+            btn.innerText = "✅ コピー済";
+            btn.style.background = "#16a34a";
+            btn.style.borderColor = "#4ade80";
+            setTimeout(() => {
+                btn.innerText = orig;
+                btn.style.background = "";
+                btn.style.borderColor = "";
+            }, 900);
+        });
+    }
+
     // メインループ (100ms周期)
     function mainLoop() {
-        const now = new Date();
+        const nowMs = Date.now();
+        const dispNow = getShiftedDate(nowMs);
 
         // 共通時計
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const date = String(now.getDate()).padStart(2, '0');
+        const year = dispNow.getUTCFullYear();
+        const month = String(dispNow.getUTCMonth() + 1).padStart(2, '0');
+        const date = String(dispNow.getUTCDate()).padStart(2, '0');
         const days = ['日', '月', '火', '水', '木', '金', '土'];
-        const dayOfWeek = days[now.getDay()];
+        const dayOfWeek = days[dispNow.getUTCDay()];
         document.getElementById('dateMain').innerText = `${year}年${month}月${date}日(${dayOfWeek})`;
 
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-        const seconds = String(now.getSeconds()).padStart(2, '0');
-        const ms = String(Math.floor(now.getMilliseconds() / 10)).padStart(2, '0');
+        const hours = String(dispNow.getUTCHours()).padStart(2, '0');
+        const minutes = String(dispNow.getUTCMinutes()).padStart(2, '0');
+        const seconds = String(dispNow.getUTCSeconds()).padStart(2, '0');
+        const ms = String(Math.floor(dispNow.getUTCMilliseconds() / 10)).padStart(2, '0');
 
         document.getElementById('timeMain').innerText = `${hours}:${minutes}:${seconds}`;
         document.getElementById('timeMs').innerText = `.${ms}`;
+
+        // 5分後の時刻
+        document.getElementById('timePlus5').innerText = formatHMS(nowMs + 5 * 60 * 1000);
 
         // アカウント計算実行
         calculateForAccount(1);
@@ -722,6 +955,7 @@
     function calculateForAccount(accNum) {
         const resEl = document.getElementById(`result${accNum}`);
         const subResEl = document.getElementById(`subResult${accNum}`);
+        const impactEl = document.getElementById(`impactTime${accNum}`);
         const boxEl = document.getElementById(`resBox${accNum}`);
 
         const myMarch = getSecFromInputs(`myMin${accNum}`, `mySec${accNum}`);
@@ -737,12 +971,20 @@
             if (!gatherHasVal && !enemyHasVal) {
                 resEl.innerText = "--:--:--";
                 subResEl.innerText = "-";
+                impactEl.innerText = "--:--:--";
+                latestImpactStr[accNum] = "";
                 boxEl.classList.remove('danger');
                 return;
             }
 
-            // 基準時刻からの発射時刻を固定計算（ブレ防止）
-            const launchTimestamp = baseTimestamp[accNum] + (baseGather + enemyMarch - myMarch) * 1000;
+            // 敵の着弾予定時刻 ＝ 基準時刻 ＋ 敵集結残り時間 ＋ 敵行軍時間
+            const impactTimestamp = baseTimestamp[accNum] + (baseGather + enemyMarch) * 1000;
+            const impactStr = formatHMS(impactTimestamp);
+            impactEl.innerText = impactStr;
+            latestImpactStr[accNum] = impactStr;
+
+            // 自部隊の発射推奨時刻 ＝ 敵着弾時刻 － 自部隊行軍時間
+            const launchTimestamp = impactTimestamp - (myMarch * 1000);
             const diffToLaunch = (launchTimestamp - Date.now()) / 1000;
 
             if (diffToLaunch < 0) {
@@ -764,6 +1006,8 @@
             if (hInput === "" || (mInput === "" && sInput === "")) {
                 resEl.innerText = "--:--:--";
                 subResEl.innerText = "-";
+                impactEl.innerText = "--:--:--";
+                latestImpactStr[accNum] = "";
                 boxEl.classList.remove('danger');
                 return;
             }
@@ -772,16 +1016,31 @@
             const targetM = parseInt(mInput) || 0;
             const targetS = parseInt(sInput) || 0;
 
-            const now = new Date();
-            const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), targetH, targetM, targetS, 0);
+            const nowMs = Date.now();
+            const offsetMs = (timeZoneMode === 'JST') ? 9 * 3600 * 1000 : 0;
+            const dispNow = new Date(nowMs + offsetMs);
+
+            let targetTimestamp = Date.UTC(
+                dispNow.getUTCFullYear(),
+                dispNow.getUTCMonth(),
+                dispNow.getUTCDate(),
+                targetH,
+                targetM,
+                targetS,
+                0
+            ) - offsetMs;
 
             // 翌日を跨ぐ調整
-            if (targetDate.getTime() < now.getTime() - 3600 * 1000) {
-                targetDate.setDate(targetDate.getDate() + 1);
+            if (targetTimestamp < nowMs - 3600 * 1000) {
+                targetTimestamp += 24 * 3600 * 1000;
             }
 
-            const launchTimestamp = targetDate.getTime() - (myMarch * 1000);
-            const diffToLaunch = (launchTimestamp - now.getTime()) / 1000;
+            const impactStr = formatHMS(targetTimestamp);
+            impactEl.innerText = impactStr;
+            latestImpactStr[accNum] = impactStr;
+
+            const launchTimestamp = targetTimestamp - (myMarch * 1000);
+            const diffToLaunch = (launchTimestamp - nowMs) / 1000;
 
             if (diffToLaunch < 0) {
                 resEl.innerText = "発射不可能";
@@ -796,11 +1055,7 @@
     }
 
     function renderLaunchFromTimestamp(launchTimestamp, diffToLaunch, resEl, subResEl) {
-        const launchDate = new Date(launchTimestamp);
-        const lH = String(launchDate.getHours()).padStart(2, '0');
-        const lM = String(launchDate.getMinutes()).padStart(2, '0');
-        const lS = String(launchDate.getSeconds()).padStart(2, '0');
-        const timeStr = `${lH}:${lM}:${lS}`;
+        const timeStr = formatHMS(launchTimestamp);
 
         const exactRemSec = Math.max(0, diffToLaunch);
         const remM = Math.floor(exactRemSec / 60);
@@ -822,7 +1077,8 @@
             myMin2: document.getElementById('myMin2').value,
             mySec2: document.getElementById('mySec2').value,
             memo: document.getElementById('partyMemo').value,
-            sync: isSyncEnabled()
+            sync: isSyncEnabled(),
+            tz: timeZoneMode
         };
         localStorage.setItem('wh_dual_clock_v2', JSON.stringify(data));
     }
@@ -840,6 +1096,7 @@
             if (data.mySec2 !== undefined) document.getElementById('mySec2').value = data.mySec2;
             if (data.memo !== undefined) document.getElementById('partyMemo').value = data.memo;
             if (data.sync !== undefined) document.getElementById('syncEnemyCheck').checked = data.sync;
+            if (data.tz === 'UTC' || data.tz === 'JST') setTimeZone(data.tz, true);
         } catch(e) {}
     }
 
