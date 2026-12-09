@@ -205,6 +205,10 @@
             <input id="eventMemo" type="text" placeholder="備考・時間（任意）">
             <input id="eventStartDate" type="date">
             <input id="eventEndDate" type="date">
+            <select id="eventEndHour" style="padding:8px; border:1px solid var(--border); border-radius:8px; font-weight:bold;">
+                <option value="9">翌9:00迄</option>
+                <option value="8">翌8:00迄</option>
+            </select>
 
             <button id="addEventBtn" class="success-btn">追加</button>
 
@@ -394,9 +398,10 @@
                 <div class="preset-group">
                     <h4>📌 エントリー・定期申請</h4>
                     <div class="preset-btn-grid">
-                        <button class="preset-btn" onclick="selectPresetEvent('🚩 同盟争覇戦 エントリー', 2, '月曜日と火曜日の二日間')">🚩 同盟争覇戦 (月・火)</button>
+                        <button class="preset-btn" onclick="selectPresetEvent('🚩 同盟争覇戦 エントリー', 2, '月曜 9:00 〜 水曜 8:00', 8)">🚩 同盟争覇戦 (月・火 / 翌8時〆)</button>
                         <button class="preset-btn" onclick="selectPresetEvent('⛰️ 峡谷合戦 エントリー', 2, '水曜日 9:00 〜 金曜日 9:00')">⛰️ 峡谷エントリー (水〜金)</button>
                         <button class="preset-btn" onclick="selectPresetEvent('🏭 兵器工場 エントリー', 2, '水曜日 9:00 〜 金曜日 9:00')">🏭 兵器エントリー (水〜金)</button>
+                        <button class="preset-btn" onclick="selectPresetEvent('🏰 凛風攻城戦: 編成配置', 2, '水曜 9:00 〜 金曜 9:00 締切（2部隊駐屯）')">🏰 凛風攻城戦: 編成配置 (水〜金朝9時)</button>
                     </div>
                 </div>
 
@@ -449,6 +454,7 @@
                         <button class="preset-btn" onclick="selectPresetEvent('🐉 霜竜の決戦', 1)">🐉 霜竜の決戦 (1日)</button>
                         <button class="preset-btn" onclick="selectPresetEvent('🏭 兵器工場', 1)">🏭 兵器工場 (1日)</button>
                         <button class="preset-btn" onclick="selectPresetEvent('⛰️ 峡谷合戦', 1)">⛰️ 峡谷合戦 (1日)</button>
+                        <button class="preset-btn" onclick="selectPresetEvent('⚔️ 凛風攻城戦: 戦闘・報酬', 1, '土曜 9:00 攻撃開始 ／ 日曜 9:00 報酬集計')">⚔️ 凛風攻城戦: 戦闘・報酬 (土曜9時〜)</button>
                         <button class="preset-btn" onclick="selectPresetEvent('🥊 大乱闘', 2)">🥊 大乱闘 (2日間)</button>
                     </div>
                 </div>
@@ -464,10 +470,14 @@
 
                 <div style="background:#f8fafc; padding:14px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:16px;">
                     <label style="font-size:13px; font-weight:bold; color:#334155; display:block; margin-bottom:8px;">② 開催期間を設定してください（開始日を変えると終了日も自動計算されます）</label>
-                    <div style="display:flex; gap:8px; align-items:center;">
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <input type="date" id="presetStartDate" onchange="onPresetStartDateChange()" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
                         <span style="font-size:13px; color:#64748b; font-weight:bold;">〜</span>
                         <input type="date" id="presetEndDate" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
+                        <select id="presetEndHour" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:bold; background:#fff;">
+                            <option value="9">翌 9:00 終了（通常）</option>
+                            <option value="8">翌 8:00 終了（争覇戦など）</option>
+                        </select>
                     </div>
                 </div>
 
