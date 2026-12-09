@@ -1,6 +1,6 @@
 /* ==========================================
-   Whiteout Checklist V5.4
-   script.js (ToDo編集ボタン追加済み)
+   Whiteout Checklist V5.5
+   script.js (朝9時基準・翌8時終了・自動更新対応)
 ========================================== */
 
 const STORAGE_INTERVALS = [
@@ -11,6 +11,24 @@ const STORAGE_INTERVALS = [
 
 let currentCharacter = localStorage.getItem("ws_current_character") || "Lune";
 let isEditMode = false; // 編集・非表示設定モード
+
+// ==========================================
+// 🕒 ホワサバ基準の日時ヘルパー（朝9時切り替え）
+// ==========================================
+function getWosLogicalToday(now = new Date()) {
+    const logical = new Date(now);
+    // 朝9時前なら「前日」扱い
+    if (logical.getHours() < 9) {
+        logical.setDate(logical.getDate() - 1);
+    }
+    logical.setHours(0, 0, 0, 0);
+    return logical;
+}
+
+function parseDateYMD(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d);
+}
 
 function checkDailyReset() {
     const lastResetStr = localStorage.getItem("ws_last_reset_date");
@@ -558,7 +576,7 @@ function renderStationSummary() {
 }
 
 // ----------------------------------------------------
-// イベント描画関数
+// イベント描画関数（朝9時基準 ＆ 翌8時終了対応版）
 // ----------------------------------------------------
 function renderEvents() {
     const container = document.getElementById("eventContainer");
@@ -570,7 +588,25 @@ function renderEvents() {
     }
 
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const wosToday = getWosLogicalToday(now); // ホワサバ上の「今日」0:00
+
+    // 開始日時（指定日の朝9:00）
+    const getEventStartTime = (e) => {
+        if (!e.startDate) return null;
+        const d = parseDateYMD(e.startDate);
+        d.setHours(9, 0, 0, 0);
+        return d;
+    };
+
+    // 終了日時（終了日の翌日 朝9:00 または 朝8:00）
+    const getEventEndTime = (e) => {
+        if (!e.endDate) return null;
+        const d = parseDateYMD(e.endDate);
+        d.setDate(d.getDate() + 1);
+        const endHour = e.endHour !== undefined ? Number(e.endHour) : 9;
+        d.setHours(endHour, 0, 0, 0);
+        return d;
+    };
 
     const activeEvents = [];
     const upcomingEvents = [];
@@ -579,9 +615,10 @@ function renderEvents() {
         const eventId = e.id ? String(e.id) : `evt_${index}_${e.title}`;
         const itemData = { ...e, eventId };
 
-        let start = e.startDate ? new Date(e.startDate + "T00:00:00") : null;
+        const startTime = getEventStartTime(e);
         
-        if (start && start > now && new Date(start.getFullYear(), start.getMonth(), start.getDate()) > todayStart) {
+        // 開始日の朝9:00より前なら「今後の予定（予告）」へ
+        if (startTime && now < startTime) {
             upcomingEvents.push(itemData);
         } else {
             activeEvents.push(itemData);
@@ -593,20 +630,19 @@ function renderEvents() {
         const bPinned = !!b.isPinned;
         if (aPinned !== bPinned) return aPinned ? -1 : 1;
 
-        const aEndDate = a.endDate ? new Date(a.endDate + "T23:59:59").getTime() : Infinity;
-        const bEndDate = b.endDate ? new Date(b.endDate + "T23:59:59").getTime() : Infinity;
+        const aEnd = getEventEndTime(a)?.getTime() ?? Infinity;
+        const bEnd = getEventEndTime(b)?.getTime() ?? Infinity;
+        if (aEnd !== bEnd) return aEnd - bEnd;
 
-        if (aEndDate !== bEndDate) return aEndDate - bEndDate;
-
-        const aStartDate = a.startDate ? new Date(a.startDate + "T00:00:00").getTime() : Infinity;
-        const bStartDate = b.startDate ? new Date(b.startDate + "T00:00:00").getTime() : Infinity;
-        return aStartDate - bStartDate;
+        const aStart = getEventStartTime(a)?.getTime() ?? Infinity;
+        const bStart = getEventStartTime(b)?.getTime() ?? Infinity;
+        return aStart - bStart;
     });
 
     upcomingEvents.sort((a, b) => {
-        const aStartDate = a.startDate ? new Date(a.startDate + "T00:00:00").getTime() : Infinity;
-        const bStartDate = b.startDate ? new Date(b.startDate + "T00:00:00").getTime() : Infinity;
-        return aStartDate - bStartDate;
+        const aStart = getEventStartTime(a)?.getTime() ?? Infinity;
+        const bStart = getEventStartTime(b)?.getTime() ?? Infinity;
+        return aStart - bStart;
     });
 
     const createEventHtml = (e) => {
@@ -618,22 +654,27 @@ function renderEvents() {
 
         let dateBadge = "";
         if (e.startDate && e.endDate) {
-            const start = new Date(e.startDate + "T00:00:00");
-            const end = new Date(e.endDate + "T23:59:59");
+            const startDateObj = parseDateYMD(e.startDate);
+            const endDateObj = parseDateYMD(e.endDate);
+            const startTime = getEventStartTime(e);
+            const endTime = getEventEndTime(e);
+            const endHour = e.endHour !== undefined ? Number(e.endHour) : 9;
 
-            const startFormat = `${start.getMonth()+1}/${start.getDate()}`;
-            const endFormat = `${end.getMonth()+1}/${end.getDate()}`;
-            const endDayStart = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+            const startFormat = `${startDateObj.getMonth() + 1}/${startDateObj.getDate()}`;
+            const endFormat = `${endDateObj.getMonth() + 1}/${endDateObj.getDate()}`;
+            const endHourNote = endHour === 8 ? " 翌8時迄" : "";
 
-            const diffDays = Math.round((endDayStart - todayStart) / (1000 * 60 * 60 * 24));
+            // ホワサバ基準の「今日」と終了日の差分日数
+            const diffDays = Math.round((endDateObj - wosToday) / (1000 * 60 * 60 * 24));
 
-            if (now < start && new Date(start.getFullYear(), start.getMonth(), start.getDate()) > todayStart) {
-                dateBadge = `<span class="event-badge upcoming">📅 ${startFormat}〜${endFormat} (予告)</span>`;
-            } else if (now <= end) {
-                if (diffDays === 0) {
-                    dateBadge = `<span class="event-badge active" style="background:#ff4d4f; color:#fff;">🔥 本日最終日 (今日まで！)</span>`;
+            if (now < startTime) {
+                dateBadge = `<span class="event-badge upcoming">📅 ${startFormat} 9:00〜${endFormat} (予告)</span>`;
+            } else if (now < endTime) {
+                if (diffDays <= 0) {
+                    const limitLabel = endHour === 8 ? "朝8時まで！" : "朝9時まで！";
+                    dateBadge = `<span class="event-badge active" style="background:#ff4d4f; color:#fff;">🔥 本日最終日 (${limitLabel})</span>`;
                 } else {
-                    dateBadge = `<span class="event-badge active">🔥 開催中 (あと${diffDays}日)</span>`;
+                    dateBadge = `<span class="event-badge active">🔥 開催中 (あと${diffDays}日${endHourNote})</span>`;
                 }
             } else {
                 dateBadge = `<span class="event-badge ended">⌛ 終了</span>`;
@@ -667,7 +708,7 @@ function renderEvents() {
     if (upcomingEvents.length > 0) {
         html += `
             <div class="upcoming-section-header">
-                📅 今後の予定（開始順）
+                📅 今後の予定（朝9:00開始順）
             </div>
             ${upcomingEvents.map(createEventHtml).join("")}
         `;
@@ -908,23 +949,26 @@ function formatDateLocal(dateObj) {
     return `${y}-${m}-${d}`;
 }
 
-function goToPresetStep2(title, days, memoText, setType = null) {
-    pendingPresetData = { title, days, memo: memoText, setType };
+function goToPresetStep2(title, days, memoText, setType = null, endHour = 9) {
+    pendingPresetData = { title, days, memo: memoText, setType, endHour };
 
     const titleEl = document.getElementById("selectedPresetTitle");
     const memoEl = document.getElementById("selectedPresetMemo");
     if (titleEl) titleEl.textContent = title;
     if (memoEl) memoEl.textContent = memoText ? `備考: ${memoText}` : "";
 
-    const now = new Date();
-    const startDateStr = formatDateLocal(now);
-    const endObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Math.max(0, days - 1));
+    // ホワサバ基準の「今日」を初期値にする（0:00〜8:59なら前日の日付）
+    const wosToday = getWosLogicalToday(new Date());
+    const startDateStr = formatDateLocal(wosToday);
+    const endObj = new Date(wosToday.getFullYear(), wosToday.getMonth(), wosToday.getDate() + Math.max(0, days - 1));
     const endDateStr = formatDateLocal(endObj);
 
     const startInput = document.getElementById("presetStartDate");
     const endInput = document.getElementById("presetEndDate");
+    const endHourSelect = document.getElementById("presetEndHour");
     if (startInput) startInput.value = startDateStr;
     if (endInput) endInput.value = endDateStr;
+    if (endHourSelect) endHourSelect.value = String(endHour);
 
     document.getElementById("presetStep1")?.classList.add("hidden");
     document.getElementById("presetStep2")?.classList.remove("hidden");
@@ -942,21 +986,21 @@ function onPresetStartDateChange() {
     endInput.value = formatDateLocal(endObj);
 }
 
-function selectPresetEvent(title, days, memoOverride = null) {
+function selectPresetEvent(title, days, memoOverride = null, endHour = 9) {
     const memoText = memoOverride ? memoOverride : (days === 1 ? "1日開催イベント" : `${days}日間イベント`);
-    goToPresetStep2(title, days, memoText, null);
+    goToPresetStep2(title, days, memoText, null, endHour);
 }
 
 function selectGyoshoSet() {
-    goToPresetStep2("🐫 雪原行商（5項目セット一括追加）", 7, "護送1〜3回目＋支援護送＋略奪（7日間）", "gyosho");
+    goToPresetStep2("🐫 雪原行商（5項目セット一括追加）", 7, "護送1〜3回目＋支援護送＋略奪（7日間）", "gyosho", 9);
 }
 
 function selectHyokaSet() {
-    goToPresetStep2("🔥 氷火戦歌リーグ（3項目セット一括追加）", 7, "リーグ本体＋リーグミッション＋ショップ（7日間）", "hyoka");
+    goToPresetStep2("🔥 氷火戦歌リーグ（3項目セット一括追加）", 7, "リーグ本体＋リーグミッション＋ショップ（7日間）", "hyoka", 9);
 }
 
 function selectNensoEvent(selectedTime) {
-    goToPresetStep2("🌋 燃霜鉱区", 1, `エントリー: ${selectedTime} (${currentCharacter})`, null);
+    goToPresetStep2("🌋 燃霜鉱区", 1, `エントリー: ${selectedTime} (${currentCharacter})`, null, 9);
 }
 
 function confirmAddPreset() {
@@ -964,9 +1008,10 @@ function confirmAddPreset() {
 
     let startDate = document.getElementById("presetStartDate")?.value;
     let endDate = document.getElementById("presetEndDate")?.value;
+    const endHourVal = Number(document.getElementById("presetEndHour")?.value || pendingPresetData.endHour || 9);
 
     if (!startDate) {
-        startDate = formatDateLocal(new Date());
+        startDate = formatDateLocal(getWosLogicalToday(new Date()));
     }
     if (!endDate) {
         endDate = startDate;
@@ -990,6 +1035,7 @@ function confirmAddPreset() {
                 memo: item.memo,
                 startDate: startDate,
                 endDate: endDate,
+                endHour: endHourVal,
                 isPinned: false
             });
         });
@@ -1006,6 +1052,7 @@ function confirmAddPreset() {
                 memo: item.memo,
                 startDate: startDate,
                 endDate: endDate,
+                endHour: endHourVal,
                 isPinned: false
             });
         });
@@ -1016,6 +1063,7 @@ function confirmAddPreset() {
             memo: pendingPresetData.memo,
             startDate: startDate,
             endDate: endDate,
+            endHour: endHourVal,
             isPinned: false
         });
     }
@@ -1080,22 +1128,25 @@ function setupEvents() {
             const memoInput = document.getElementById("eventMemo");
             const startInput = document.getElementById("eventStartDate");
             const endInput = document.getElementById("eventEndDate");
+            const endHourInput = document.getElementById("eventEndHour");
 
             const title = titleInput.value.trim();
             const memo = memoInput.value.trim();
             const startDate = startInput.value;
             const endDate = endInput.value;
+            const endHour = Number(endHourInput?.value || 9);
 
             if (!title) return;
 
             const events = JSON.parse(localStorage.getItem(STORAGE?.events || "ws_events") || "[]");
-            events.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, title, memo, startDate, endDate, isPinned: false });
+            events.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, title, memo, startDate, endDate, endHour, isPinned: false });
             localStorage.setItem(STORAGE?.events || "ws_events", JSON.stringify(events));
 
             titleInput.value = "";
             memoInput.value = "";
             startInput.value = "";
             endInput.value = "";
+            if (endHourInput) endHourInput.value = "9";
             eventForm.classList.add("hidden");
             renderEvents();
         };
@@ -1255,8 +1306,16 @@ function initListSortable() {
     makeListSortable('officerContainer', 'officer_list');
 }
 
+// 1秒ごとに繰り返しタイマー更新、1分（60秒）ごとにイベント状態・日次リセットも自動チェック
+let tickCounter = 0;
 setInterval(() => {
     renderRepeat();
+    tickCounter++;
+    if (tickCounter >= 60) {
+        tickCounter = 0;
+        checkDailyReset();
+        renderEvents();
+    }
 }, 1000);
 
 const openSettingsBtn = document.getElementById("openSettings");
