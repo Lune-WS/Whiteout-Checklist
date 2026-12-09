@@ -1,6 +1,6 @@
 /* ==========================================
-   Whiteout Checklist V5.5
-   script.js (朝9時基準・翌8時終了・自動更新対応)
+   Whiteout Checklist V5.6
+   script.js (秘宝ハンター・氷結の秘宝セット対応)
 ========================================== */
 
 const STORAGE_INTERVALS = [
@@ -999,6 +999,14 @@ function selectHyokaSet() {
     goToPresetStep2("🔥 氷火戦歌リーグ（3項目セット一括追加）", 7, "リーグ本体＋リーグミッション＋ショップ（7日間）", "hyoka", 9);
 }
 
+function selectHihoHunterSet() {
+    goToPresetStep2("🧭 秘宝ハンター（2項目セット一括追加）", 5, "本体＋奪宝密命デイリー（5日間）", "hiho_hunter", 9);
+}
+
+function selectHyoketsuSet() {
+    goToPresetStep2("🌹 氷結の秘宝 / バライベント（3項目セット一括追加）", 7, "箱開け＋宝探し特訓＋秘宝商会（7日間）", "hyoketsu", 9);
+}
+
 function selectNensoEvent(selectedTime) {
     goToPresetStep2("🌋 燃霜鉱区", 1, `エントリー: ${selectedTime} (${currentCharacter})`, null, 9);
 }
@@ -1048,6 +1056,39 @@ function confirmAddPreset() {
         hyokaItems.forEach((item, idx) => {
             events.push({
                 id: `${nowId}_hyoka_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                title: item.title,
+                memo: item.memo,
+                startDate: startDate,
+                endDate: endDate,
+                endHour: endHourVal,
+                isPinned: false
+            });
+        });
+    } else if (pendingPresetData.setType === "hiho_hunter") {
+        const hihoItems = [
+            { title: "🧭 秘宝ハンター", memo: "イベント本体（5日間）" },
+            { title: "📜 秘宝ハンター: 奪宝密命", memo: "デイリータスク消化" }
+        ];
+        hihoItems.forEach((item, idx) => {
+            events.push({
+                id: `${nowId}_hiho_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                title: item.title,
+                memo: item.memo,
+                startDate: startDate,
+                endDate: endDate,
+                endHour: endHourVal,
+                isPinned: false
+            });
+        });
+    } else if (pendingPresetData.setType === "hyoketsu") {
+        const hyoketsuItems = [
+            { title: "🌹 氷結の秘宝（箱開け）", memo: "バラ集め・宝箱開け" },
+            { title: "🎯 氷結の秘宝: 宝探し特訓", memo: "デイリータスク消化" },
+            { title: "🛒 氷結の秘宝: 秘宝商会", memo: "アイテム交換忘れ注意" }
+        ];
+        hyoketsuItems.forEach((item, idx) => {
+            events.push({
+                id: `${nowId}_hyoketsu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
                 title: item.title,
                 memo: item.memo,
                 startDate: startDate,
