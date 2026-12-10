@@ -1565,7 +1565,7 @@ function copyFreeMemoToClipboard() {
 }
 
 // ==========================================
-// ☁️ Firebase Realtime Database 同期設定
+// ☁️ Firebase Realtime Database 同期設定（iPhone Safari対応版）
 // ==========================================
 const firebaseConfig = {
   apiKey: "AIzaSyBKpLYGPDWfUjYiT7FmpH1V8HQmHaSsM7s",
@@ -1578,7 +1578,7 @@ const firebaseConfig = {
 };
 
 let dbRef = null;
-let isApplyingRemote = false; // 受信反映中のループ防止フラグ
+let isApplyingRemote = false;
 
 function updateSyncBadge(text, color = "#2563eb") {
   const el = document.getElementById("syncStatus");
@@ -1586,6 +1586,24 @@ function updateSyncBadge(text, color = "#2563eb") {
     el.textContent = text;
     el.style.color = color;
   }
+}
+
+function pushLocalToCloud() {
+  if (!dbRef || isApplyingRemote) return;
+  updateSyncBadge("🔄 送信中...", "#2563eb");
+  const payload = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k !== "ws_last_reset_date") {
+      payload[k] = localStorage.getItem(k);
+    }
+  }
+  dbRef.set(payload).then(() => {
+    updateSyncBadge("☁️ 同期済み", "#16a34a");
+  }).catch((err) => {
+    console.error("Firebase送信エラー:", err);
+    updateSyncBadge("⚠️ 送信失敗", "#dc2626");
+  });
 }
 
 function initCloudSync() {
@@ -1596,16 +1614,13 @@ function initCloudSync() {
 
   const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
   const db = firebase.database(app);
-  // 共有したいデータ枠の名前（必要なら変更可）
   dbRef = db.ref("whiteout_checklist_shared_v1");
 
   // 1. クラウド側のデータが変わったら自動反映
   dbRef.on("value", (snapshot) => {
     const remoteData = snapshot.val();
     if (!remoteData || typeof remoteData !== "object") {
-      // クラウドが空なら、今のローカルデータを初回アップロード
       pushLocalToCloud();
-      updateSyncBadge("☁️ 同期済み", "#16a34a");
       return;
     }
 
@@ -1616,7 +1631,6 @@ function initCloudSync() {
           localStorage.setItem(key, String(remoteData[key]));
         }
       });
-      // 画面を再描画（キャラ選択も反映）
       currentCharacter = localStorage.getItem(STORAGE?.character || "ws_current_character") || currentCharacter;
       renderCharacters();
       renderBear();
@@ -1639,11 +1653,11 @@ function initCloudSync() {
     updateSyncBadge("⚠️ 同期エラー", "#dc2626");
   });
 
-  // 2. localStorage.setItem をフックして、保存と同時にクラウドへ送信
-  const originalSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function (key, value) {
-    originalSetItem(key, value);
-    if (!isApplyingRemote && dbRef && key !== "ws_last_reset_date") {
+  // 2. iPhone Safariでも確実に動くよう、Storage.prototype.setItem をフック
+  const origSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    origSetItem.call(this, key, value);
+    if (this === window.localStorage && !isApplyingRemote && dbRef && key !== "ws_last_reset_date") {
       updateSyncBadge("🔄 送信中...", "#2563eb");
       dbRef.child(key).set(String(value)).then(() => {
         updateSyncBadge("☁️ 同期済み", "#16a34a");
@@ -1655,19 +1669,6 @@ function initCloudSync() {
   };
 }
 
-function pushLocalToCloud() {
-  if (!dbRef) return;
-  const payload = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k !== "ws_last_reset_date") {
-      payload[k] = localStorage.getItem(k);
-    }
-  }
-  dbRef.set(payload);
-}
-
-// ページ読み込み完了後に同期スタート
 document.addEventListener("DOMContentLoaded", () => {
   setTimeout(initCloudSync, 100);
 });
