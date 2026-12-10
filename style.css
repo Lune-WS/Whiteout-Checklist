@@ -534,3 +534,95 @@ input[type="checkbox"]:active {
     color: #4a5568;
     border-color: #cbd5e0;
 }
+/* ==========================================
+   📱 スマホ表示向けレイアウト調整
+========================================== */
+@media (max-width: 768px) {
+    body {
+        padding: 8px;
+        overflow-x: hidden;
+    }
+
+    .top-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .character-bar {
+        gap: 6px;
+    }
+
+    .character-btn {
+        flex: 1 1 calc(50% - 6px);
+        min-width: 0 !important;
+        width: auto !important;
+        padding: 8px !important;
+    }
+
+    .header-right {
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .bear-card,
+    .station-card,
+    .progress-card {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .dashboard,
+    .bottom-area,
+    .two-column-layout {
+        grid-template-columns: 1fr !important;
+        gap: 12px;
+    }
+
+    .event-container {
+        grid-template-columns: 1fr !important;
+    }
+
+    .event-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .event-right {
+        justify-content: flex-end;
+    }
+
+    .officer-card {
+        height: auto;
+        max-height: 460px;
+    }
+
+    .time-table {
+        font-size: 12px;
+    }
+
+    .time-table th,
+    .time-table td {
+        padding: 6px 4px;
+    }
+
+    .task-item input[type="checkbox"],
+    .event-item input[type="checkbox"],
+    .officer-item input[type="checkbox"],
+    .time-table input[type="checkbox"] {
+        width: 24px !important;
+        height: 24px !important;
+    }
+
+    .free-memo-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .free-memo-toolbar input {
+        width: 100%;
+        flex: none;
+    }
+}
