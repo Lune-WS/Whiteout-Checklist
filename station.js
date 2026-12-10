@@ -838,3 +838,81 @@ function importData(event) {
   };
   reader.readAsText(file);
 }
+// ==========================================
+// ☁️ ステーション管理 Firebase 同期設定
+// ==========================================
+const STATION_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBKpLYGPDWfUjYiT7FmpH1V8HQmHaSsM7s",
+  authDomain: "whiteoutchecklist.firebaseapp.com",
+  databaseURL: "https://whiteoutchecklist-default-rtdb.firebaseio.com",
+  projectId: "whiteoutchecklist",
+  storageBucket: "whiteoutchecklist.firebasestorage.app",
+  messagingSenderId: "1067323303397",
+  appId: "1:1067323303397:web:73f1c72c6b4439922abb0c"
+};
+
+let stationDbRef = null;
+let isApplyingStationRemote = false;
+
+function pushStationStateToCloud() {
+  if (!stationDbRef || isApplyingStationRemote) return;
+  const payload = {
+    [STORAGE_KEY]: JSON.stringify(state)
+  };
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("ws_station_")) {
+      payload[k] = localStorage.getItem(k);
+    }
+  }
+  stationDbRef.update(payload).catch((err) => {
+    console.error("ステーションFirebase送信エラー:", err);
+  });
+}
+
+function initStationCloudSync() {
+  if (typeof firebase === "undefined") return;
+
+  const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(STATION_FIREBASE_CONFIG);
+  const db = firebase.database(app);
+  stationDbRef = db.ref("whiteout_station_shared_v1");
+
+  // クラウド側のデータが変わったら自動反映
+  stationDbRef.on("value", (snapshot) => {
+    const remoteData = snapshot.val();
+    if (!remoteData || typeof remoteData !== "object") {
+      pushStationStateToCloud();
+      return;
+    }
+
+    isApplyingStationRemote = true;
+    try {
+      Object.keys(remoteData).forEach((key) => {
+        if (remoteData[key] !== null && remoteData[key] !== undefined) {
+          localStorage.setItem(key, String(remoteData[key]));
+        }
+      });
+
+      const loaded = loadState();
+      if (loaded && loaded.stationDataByAlliance) {
+        state = loaded;
+        normalizeState();
+        renderAllianceSelect();
+        drawStations();
+      }
+    } finally {
+      isApplyingStationRemote = false;
+    }
+  }, (err) => {
+    console.error("ステーションFirebase読込エラー:", err);
+  });
+
+  // persistState() が呼ばれたらクラウドへ送信
+  const originalPersistState = persistState;
+  persistState = function () {
+    originalPersistState();
+    pushStationStateToCloud();
+  };
+}
+
+initStationCloudSync();
