@@ -1563,3 +1563,111 @@ function copyFreeMemoToClipboard() {
         alert("クリップボードにコピーしました！");
     });
 }
+
+// ==========================================
+// ☁️ Firebase Realtime Database 同期設定
+// ==========================================
+const firebaseConfig = {
+  apiKey: "AIzaSyBKpLYGPDWfUjYiT7FmpH1V8HQmHaSsM7s",
+  authDomain: "whiteoutchecklist.firebaseapp.com",
+  databaseURL: "https://whiteoutchecklist-default-rtdb.firebaseio.com",
+  projectId: "whiteoutchecklist",
+  storageBucket: "whiteoutchecklist.firebasestorage.app",
+  messagingSenderId: "1067323303397",
+  appId: "1:1067323303397:web:73f1c72c6b4439922abb0c"
+};
+
+let dbRef = null;
+let isApplyingRemote = false; // 受信反映中のループ防止フラグ
+
+function updateSyncBadge(text, color = "#2563eb") {
+  const el = document.getElementById("syncStatus");
+  if (el) {
+    el.textContent = text;
+    el.style.color = color;
+  }
+}
+
+function initCloudSync() {
+  if (typeof firebase === "undefined") {
+    updateSyncBadge("⚠️ オフライン表示中", "#d97706");
+    return;
+  }
+
+  const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+  const db = firebase.database(app);
+  // 共有したいデータ枠の名前（必要なら変更可）
+  dbRef = db.ref("whiteout_checklist_shared_v1");
+
+  // 1. クラウド側のデータが変わったら自動反映
+  dbRef.on("value", (snapshot) => {
+    const remoteData = snapshot.val();
+    if (!remoteData || typeof remoteData !== "object") {
+      // クラウドが空なら、今のローカルデータを初回アップロード
+      pushLocalToCloud();
+      updateSyncBadge("☁️ 同期済み", "#16a34a");
+      return;
+    }
+
+    isApplyingRemote = true;
+    try {
+      Object.keys(remoteData).forEach((key) => {
+        if (remoteData[key] !== null && remoteData[key] !== undefined) {
+          localStorage.setItem(key, String(remoteData[key]));
+        }
+      });
+      // 画面を再描画（キャラ選択も反映）
+      currentCharacter = localStorage.getItem(STORAGE?.character || "ws_current_character") || currentCharacter;
+      renderCharacters();
+      renderBear();
+      renderStationSummary();
+      renderDaily();
+      renderCity();
+      renderTime();
+      renderRepeat();
+      renderEvents();
+      renderOfficers();
+      renderFreeMemos();
+      updateProgress();
+      applyModeState();
+      updateSyncBadge("☁️ 同期済み", "#16a34a");
+    } finally {
+      isApplyingRemote = false;
+    }
+  }, (err) => {
+    console.error("Firebase読み込みエラー:", err);
+    updateSyncBadge("⚠️ 同期エラー", "#dc2626");
+  });
+
+  // 2. localStorage.setItem をフックして、保存と同時にクラウドへ送信
+  const originalSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, value) {
+    originalSetItem(key, value);
+    if (!isApplyingRemote && dbRef && key !== "ws_last_reset_date") {
+      updateSyncBadge("🔄 送信中...", "#2563eb");
+      dbRef.child(key).set(String(value)).then(() => {
+        updateSyncBadge("☁️ 同期済み", "#16a34a");
+      }).catch((err) => {
+        console.error("Firebase送信エラー:", err);
+        updateSyncBadge("⚠️ 送信失敗", "#dc2626");
+      });
+    }
+  };
+}
+
+function pushLocalToCloud() {
+  if (!dbRef) return;
+  const payload = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k !== "ws_last_reset_date") {
+      payload[k] = localStorage.getItem(k);
+    }
+  }
+  dbRef.set(payload);
+}
+
+// ページ読み込み完了後に同期スタート
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initCloudSync, 100);
+});
