@@ -312,6 +312,20 @@ function getCalculatedShieldInfo(record) {
   };
 }
 
+// ゲーム内表記（1d 14:12:30 / 24時間未満は 14:12:30）で残り時間をフォーマット
+function formatRemainTime(remainMs) {
+  const totalSeconds = Math.floor(remainMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+
+  if (days > 0) {
+    return `（あと ${days}d ${hours}:${minutes}:${seconds}）`;
+  }
+  return `（あと ${hours}:${minutes}:${seconds}）`;
+}
+
 function drawStations() {
   if (!container) return;
   const alliance = getCurrentAlliance();
@@ -379,11 +393,7 @@ function buildStationCard(station, record) {
 
     const remainMs = shieldEnd.getTime() - Date.now();
     if (remainMs > 0) {
-      const totalSeconds = Math.floor(remainMs / 1000);
-      const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-      const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-      const seconds = String(totalSeconds % 60).padStart(2, '0');
-      remainText = `（あと ${hours}:${minutes}:${seconds}）`;
+      remainText = formatRemainTime(remainMs);
     } else {
       remainText = isEnemy ? "（敵シールド切れ・奪還チャンス）" : "（シールド切れ・要占領）";
     }
@@ -749,11 +759,7 @@ function updateLiveContent() {
       const remainMs = shieldEnd.getTime() - now;
       let remainText = "";
       if (remainMs > 0) {
-        const totalSeconds = Math.floor(remainMs / 1000);
-        const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-        const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-        const seconds = String(totalSeconds % 60).padStart(2, '0');
-        remainText = `（あと ${hours}:${minutes}:${seconds}）`;
+        remainText = formatRemainTime(remainMs);
       } else {
         remainText = isEnemy ? "（敵シールド切れ・奪還チャンス）" : "（シールド切れ・要占領）";
       }
