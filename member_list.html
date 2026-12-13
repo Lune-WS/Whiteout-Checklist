@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ホワサバ R4管理＆名簿ツール (#3241)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --copied: #10b981;
+      --text: #1e293b;
+      --sub: #64748b;
+      --border: #cbd5e1;
+      --danger: #ef4444;
+      --team-a: #eff6ff;
+      --team-a-border: #3b82f6;
+      --team-b: #ecfeff;
+      --team-b-border: #06b6d4;
+      --team-c: #fef2f2;
+      --team-c-border: #ef4444;
+      --team-sub: #f8fafc;
+      --team-sub-border: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 60px;
+    }
+    .container { max-width: 780px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 1.15rem; margin: 0; }
+    .gift-link {
+      background: #0f172a;
+      color: #fff;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .server-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .server-tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .server-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .server-add-btn {
+      border: 1px dashed #94a3b8;
+      background: transparent;
+      color: var(--sub);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .main-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 14px;
+    }
+    .main-tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 9px 2px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .main-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37,99,235,0.25);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card h2 { font-size: 0.98rem; margin: 0; }
+    .form-row-add {
+      display: grid;
+      grid-template-columns: 115px 76px 92px 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .form-row-ext {
+      display: grid;
+      grid-template-columns: 125px 96px 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 640px) {
+      .form-row-add, .form-row-ext { grid-template-columns: 1fr 1fr; }
+      .main-tab { font-size: 0.7rem; padding: 8px 1px; }
+    }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--copied); color: #fff; }
+    .btn-sub { background: #e2e8f0; color: var(--text); padding: 6px 10px; font-size: 0.78rem; }
+    .btn-sub.active-filter { background: #0f172a; color: #fff; }
+    .btn-danger { background: #fee2e2; color: var(--danger); padding: 5px 9px; font-size: 0.78rem; }
+
+    /* 人数照合バー */
+    .headcount-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .headcount-main { font-size: 0.86rem; font-weight: bold; color: #0f172a; }
+    .headcount-sub { font-size: 0.76rem; color: var(--sub); margin-top: 2px; }
+    .headcount-check { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: bold; }
+    .headcount-check input { width: 58px; padding: 4px 6px; text-align: center; font-weight: bold; font-size: 0.85rem; }
+    .match-badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: bold; white-space: nowrap; }
+    .match-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .match-diff { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .match-neutral { background: #e2e8f0; color: #475569; }
+
+    /* バッジ類 */
+    .alliance-badge, .rel-badge, .rank-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: bold;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .ally-main { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+    .ally-sub { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    .ally-away { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+    .rel-ally_r4 { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .rel-mercenary { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .rel-svs { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    .rel-caution { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .rel-other { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .ext-tag-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: bold;
+      background: #0f172a;
+      color: #fff;
+      margin-right: 5px;
+      vertical-align: middle;
+      font-family: monospace;
+    }
+    .rank-R5 { background: #fef08a; color: #854d0e; border: 1px solid #facc15; }
+    .rank-R4 { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .rank-R3 { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+    .rank-R2 { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .rank-R1 { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+    .acct-badge, .rally-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+    .acct-main { background: #dcfce7; color: #166534; }
+    .acct-sub1 { background: #fef3c7; color: #92400e; }
+    .acct-sub2 { background: #f1f5f9; color: #475569; }
+    .rally-badge { background: #fee2e2; color: #991b1b; }
+
+    /* チーム編成UI */
+    .slot-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .slot-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .slot-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .member-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .chip.assigned { background: #dbeafe; border-color: #3b82f6; color: #1e40af; font-weight: bold; }
+    .chip small { font-size: 0.68rem; color: var(--sub); }
+    .team-box {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .team-box.team-a { background: var(--team-a); border-color: var(--team-a-border); }
+    .team-box.team-b { background: var(--team-b); border-color: var(--team-b-border); }
+    .team-box.team-c { background: var(--team-c); border-color: var(--team-c-border); }
+    .team-box.team-sub { background: var(--team-sub); border-color: var(--team-sub-border); }
+    .team-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: bold;
+      font-size: 0.92rem;
+    }
+    .team-count-pill {
+      background: rgba(15, 23, 42, 0.08);
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+    .assigned-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; margin-top: 6px; }
+    .tag {
+      background: #fff;
+      border: 1px solid #94a3b8;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: bold;
+    }
+    .tag.leader { border: 2px solid #0f172a; background: #fef9c3; }
+    .tag button { border: none; background: none; color: var(--danger); font-weight: bold; cursor: pointer; padding: 0 2px; font-size: 0.9rem; }
+    .copy-bar-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .preview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    @media (max-width: 600px) { .preview-grid, .copy-bar-4 { grid-template-columns: 1fr; } }
+    .preview-box {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+    }
+    .preview-label { font-size: 0.72rem; color: #93c5fd; font-weight: bold; margin-bottom: 4px; display: block; }
+
+    /* 出席率＆砦報酬分配UI */
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .sub-tab {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+    }
+    .sub-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .event-header-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    @media (max-width: 520px) { .event-header-grid { grid-template-columns: repeat(2, 1fr); } }
+    .ev-select-card {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .ev-select-card.selected { background: #eff6ff; border-color: var(--primary); }
+    .ev-select-card .ev-name { font-size: 0.8rem; font-weight: bold; }
+    .ev-select-card.selected .ev-name { color: var(--primary); }
+    .ev-counter-controls { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 4px; font-size: 0.78rem; }
+    .mini-btn { border: 1px solid var(--border); background: #fff; border-radius: 4px; width: 22px; height: 22px; font-weight: bold; cursor: pointer; line-height: 1; }
+    .att-action-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .att-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .att-card.checked-row { background: #eff6ff; border-color: #3b82f6; }
+    .att-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .att-check-label { display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; }
+    .att-check { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .att-rate-badge { background: var(--primary); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; }
+    .reward-hist-badge { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 2px 7px; border-radius: 999px; font-size: 0.75rem; font-weight: bold; }
+    .att-ev-pills { display: flex; flex-wrap: wrap; gap: 5px; padding-left: 27px; }
+    .ev-pill-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 0.74rem;
+    }
+    .ev-pill-group.has-count { background: #eff6ff; border-color: #93c5fd; font-weight: bold; }
+    .ev-pill-group.active-ev-pill { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .ev-pill-main { padding: 2px 6px; cursor: pointer; user-select: none; }
+    .ev-pill-minus {
+      border: none;
+      border-left: 1px solid rgba(148,163,184,0.4);
+      background: rgba(239,68,68,0.08);
+      color: #dc2626;
+      font-weight: bold;
+      padding: 2px 6px;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+
+    /* 報酬自動計算ボックス */
+    .preset-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .preset-btn {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: #e2e8f0; }
+    .preset-btn.buff { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .pool-item {
+      display: grid;
+      grid-template-columns: 1fr 70px 70px 64px 30px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+      background: #f8fafc;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    @media (max-width: 520px) {
+      .pool-item { grid-template-columns: 1fr 64px 64px 58px 28px; gap: 4px; padding: 6px; }
+    }
+    .pool-item label { font-size: 0.68rem; color: var(--sub); display: block; }
+    .part-toggle-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .part-chip {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .part-chip.joined-1 {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #166534;
+      font-weight: bold;
+    }
+    .part-chip.joined-2 {
+      background: #15803d;
+      border-color: #14532d;
+      color: #ffffff;
+      font-weight: bold;
+    }
+    .dist-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 8px;
+    }
+    .dist-row:last-child { border-bottom: none; }
+    .dist-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* 名簿リスト */
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .member-list { display: flex; flex-direction: column; gap: 8px; }
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+    .member-item.done { background: #f8fafc; opacity: 0.7; }
+    .member-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .done-check { width: 19px; height: 19px; cursor: pointer; accent-color: var(--copied); flex-shrink: 0; }
+    .member-info { min-width: 0; }
+    .member-name { font-weight: bold; font-size: 0.94rem; }
+    .member-meta { font-size: 0.78rem; color: var(--sub); font-family: monospace; }
+    .member-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .btn-copy { background: var(--primary); color: #fff; padding: 7px 10px; font-size: 0.8rem; min-width: 78px; }
+    .btn-copy.copied { background: var(--copied); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>❄️ ホワサバ R4管理＆名簿ツール</h1>
+      <a class="gift-link" href="https://wos-giftcode.centurygame.com/" target="_blank" rel="noopener noreferrer">
+        🎁 ギフトコード入力 ↗
+      </a>
+    </header>
+
+    <div class="server-bar" id="serverBar"></div>
+
+    <div class="main-tabs">
+      <button class="main-tab active" onclick="switchTab('foundry', this)">⚔️ 兵器編成</button>
+      <button class="main-tab" onclick="switchTab('canyon', this)">🏔️ 峡谷編成</button>
+      <button class="main-tab" onclick="switchTab('attendance', this)">📊 出席・砦報酬</button>
+      <button class="main-tab" onclick="switchTab('roster', this)">📋 名簿・ID</button>
+      <button class="main-tab" onclick="switchTab('external', this)">🤝 他同盟メモ</button>
+    </div>
+
+    <!-- ==================== タブ1：兵器工場 編成 ==================== -->
+    <div id="tab-foundry" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2>⚔️ 兵器工場 チーム割り振り</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sub" onclick="clearFoundry()">編成クリア</button>
+            <button class="btn btn-success" onclick="recordEventFromFoundry()">＋兵器出席を一括記録</button>
+          </div>
+        </div>
+        <div class="headcount-bar">
+          <div>
+            <div class="headcount-main" id="foundryTotalText">割り振り合計：0名</div>
+            <div class="headcount-sub" id="foundryBreakdownText">内訳：A 0名 / B 0名 / C 0名 / 控え 0名</div>
+          </div>
+          <div class="headcount-check">
+            <span>ゲーム内人数:</span>
+            <input type="number" id="fExpectedCount" min="0" max="99" placeholder="例:30" oninput="saveFoundryText()" />
+            <span id="foundryMatchBadge" class="match-badge match-neutral">照合待ち</span>
+          </div>
+        </div>
+        <div style="font-size:0.8rem; color:var(--sub); margin-bottom:6px;">① 入れたい枠を選んで、下のメンバーをタップ：</div>
+        <div class="slot-selector" id="foundrySlotSelector"></div>
+        <input type="text" id="foundrySearch" placeholder="🔍 名前・所属で絞り込み..." oninput="renderFoundryChips()" style="margin-bottom:6px;" />
+        <div class="member-chips" id="foundryChips"></div>
+      </div>
+
+      <div class="team-box team-a">
+        <div class="team-title-row"><span>🔵 Aチーム（右側）</span><span class="team-count-pill" id="fCountA">0名</span></div>
+        <input type="text" id="fRouteA" oninput="saveFoundryText()" style="margin-bottom:6px; font-size:0.82rem;" />
+        <div style="font-size:0.78rem; font-weight:bold;">リーダー（太枠）：</div>
+        <div class="assigned-tags" id="fTags-aLeader"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:4px;">メンバー：</div>
+        <div class="assigned-tags" id="fTags-aMembers"></div>
+      </div>
+
+      <div class="team-box team-b">
+        <div class="team-title-row"><span>🟢 Bチーム（左側）</span><span class="team-count-pill" id="fCountB">0名</span></div>
+        <input type="text" id="fRouteB" oninput="saveFoundryText()" style="margin-bottom:6px; font-size:0.82rem;" />
+        <div style="font-size:0.78rem; font-weight:bold;">リーダー（太枠）：</div>
+        <div class="assigned-tags" id="fTags-bLeader"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:4px;">メンバー：</div>
+        <div class="assigned-tags" id="fTags-bMembers"></div>
+      </div>
+
+      <div class="team-box team-c">
+        <div class="team-title-row"><span>🔴 Cチーム（上側）</span><span class="team-count-pill" id="fCountC">0名</span></div>
+        <input type="text" id="fRouteC" oninput="saveFoundryText()" style="margin-bottom:6px; font-size:0.82rem;" />
+        <div style="font-size:0.78rem; font-weight:bold;">リーダー（太枠）：</div>
+        <div class="assigned-tags" id="fTags-cLeader"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:4px;">メンバー：</div>
+        <div class="assigned-tags" id="fTags-cMembers"></div>
+      </div>
+
+      <div class="team-box team-sub">
+        <div class="team-title-row"><span>⚪ 控え（出席記録用）＆注意事項</span><span class="team-count-pill" id="fCountSubs">控え 0名</span></div>
+        <div style="font-size:0.78rem; font-weight:bold;">控えメンバー（※「＋兵器出席を一括記録」に反映・コピーには含まれません）：</div>
+        <div class="assigned-tags" id="fTags-subs"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:6px;">📝 注意事項（④でコピー）：</div>
+        <textarea id="fNotes" rows="2" oninput="saveFoundryText()" style="font-size:0.82rem;"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>📋 ゲーム内チャット用コピー（改行崩れ防止・チーム別）</h2>
+        <div class="copy-bar-4">
+          <button class="btn btn-primary" onclick="copyFoundryPart('A')">① Aチームをコピー</button>
+          <button class="btn btn-primary" onclick="copyFoundryPart('B')">② Bチームをコピー</button>
+          <button class="btn btn-primary" onclick="copyFoundryPart('C')">③ Cチームをコピー</button>
+          <button class="btn btn-sub" style="background:#0f172a; color:#fff;" onclick="copyFoundryPart('N')">④ 注意事項をコピー</button>
+        </div>
+        <div class="preview-grid">
+          <div class="preview-box"><span class="preview-label">【① Aチーム】</span><div id="foundryPreviewA"></div></div>
+          <div class="preview-box"><span class="preview-label">【② Bチーム】</span><div id="foundryPreviewB"></div></div>
+          <div class="preview-box"><span class="preview-label">【③ Cチーム】</span><div id="foundryPreviewC"></div></div>
+          <div class="preview-box"><span class="preview-label">【④ 注意事項】</span><div id="foundryPreviewN"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== タブ2：峡谷合戦 編成 ==================== -->
+    <div id="tab-canyon" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>🏔️ 峡谷合戦 ルート割り振り</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sub" onclick="clearCanyon()">編成クリア</button>
+            <button class="btn btn-success" onclick="recordEventFromCanyon()">＋峡谷出席を一括記録</button>
+          </div>
+        </div>
+        <div class="headcount-bar">
+          <div>
+            <div class="headcount-main" id="canyonTotalText">割り振り合計：0名</div>
+            <div class="headcount-sub" id="canyonBreakdownText">内訳：A 0名 / B 0名 / C 0名 / 控え 0名</div>
+          </div>
+          <div class="headcount-check">
+            <span>ゲーム内人数:</span>
+            <input type="number" id="cExpectedCount" min="0" max="99" placeholder="例:30" oninput="saveCanyonText()" />
+            <span id="canyonMatchBadge" class="match-badge match-neutral">照合待ち</span>
+          </div>
+        </div>
+        <div style="font-size:0.8rem; color:var(--sub); margin-bottom:6px;">① 割り振り先を選んで、下のメンバーをタップ：</div>
+        <div class="slot-selector" id="canyonSlotSelector"></div>
+        <input type="text" id="canyonSearch" placeholder="🔍 名前・所属で絞り込み..." oninput="renderCanyonChips()" style="margin-bottom:6px;" />
+        <div class="member-chips" id="canyonChips"></div>
+      </div>
+
+      <div class="team-box team-a">
+        <div class="team-title-row"><span>🔵 Aルート（左翼）</span><span class="team-count-pill" id="cCountA">0名</span></div>
+        <div style="font-size:0.78rem; font-weight:bold;">リーダー：</div>
+        <div class="assigned-tags" id="cTags-aLeader"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:4px;">主力メンバー：</div>
+        <div class="assigned-tags" id="cTags-aMembers"></div>
+      </div>
+
+      <div class="team-box team-b">
+        <div class="team-title-row"><span>🟢 Bルート（右翼）</span><span class="team-count-pill" id="cCountB">0名</span></div>
+        <div style="font-size:0.78rem; font-weight:bold;">リーダー：</div>
+        <div class="assigned-tags" id="cTags-bLeader"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:4px;">主力メンバー：</div>
+        <div class="assigned-tags" id="cTags-bMembers"></div>
+      </div>
+
+      <div class="team-box team-c">
+        <div class="team-title-row"><span>🔴 Cルート（中央）</span><span class="team-count-pill" id="cCountC">0名</span></div>
+        <div style="font-size:0.78rem; font-weight:bold;">リーダー：</div>
+        <div class="assigned-tags" id="cTags-cLeader"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:4px;">主力メンバー：</div>
+        <div class="assigned-tags" id="cTags-cMembers"></div>
+      </div>
+
+      <div class="team-box team-sub">
+        <div class="team-title-row"><span>⚪ 控え（出席記録用）・燃料担当＆注意事項</span><span class="team-count-pill" id="cCountSubs">控え 0名</span></div>
+        <div style="font-size:0.78rem; font-weight:bold;">控えメンバー（※「＋峡谷出席を一括記録」に反映・コピーには含まれません）：</div>
+        <div class="assigned-tags" id="cTags-subs"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:4px;">燃料担当（④でコピー）：</div>
+        <div class="assigned-tags" id="cTags-fuel"></div>
+        <div style="font-size:0.78rem; font-weight:bold; margin-top:6px;">📝 注意事項・作戦メモ（④でコピー）：</div>
+        <textarea id="cNotes" rows="4" oninput="saveCanyonText()" style="font-size:0.82rem;"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>📋 ゲーム内チャット用コピー（改行崩れ防止・ルート別）</h2>
+        <div class="copy-bar-4">
+          <button class="btn btn-primary" onclick="copyCanyonPart('A')">① Aルートをコピー</button>
+          <button class="btn btn-primary" onclick="copyCanyonPart('B')">② Bルートをコピー</button>
+          <button class="btn btn-primary" onclick="copyCanyonPart('C')">③ Cルートをコピー</button>
+          <button class="btn btn-sub" style="background:#0f172a; color:#fff;" onclick="copyCanyonPart('N')">④ 燃料・注意をコピー</button>
+        </div>
+        <div class="preview-grid">
+          <div class="preview-box"><span class="preview-label">【① Aルート】</span><div id="canyonPreviewA"></div></div>
+          <div class="preview-box"><span class="preview-label">【② Bルート】</span><div id="canyonPreviewB"></div></div>
+          <div class="preview-box"><span class="preview-label">【③ Cルート】</span><div id="canyonPreviewC"></div></div>
+          <div class="preview-box"><span class="preview-label">【④ 燃料・注意】</span><div id="canyonPreviewN"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== タブ3：イベント出席率＆要塞・砦報酬 ==================== -->
+    <div id="tab-attendance" class="tab-panel">
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="switchSubTab('reward-calc', this)">🎁 要塞・砦報酬 一発分配</button>
+        <button class="sub-tab" onclick="switchSubTab('event-log', this)">📅 イベント出席率＆履歴</button>
+      </div>
+
+      <!-- サブタブA：要塞・砦報酬 一発分配 -->
+      <div id="sub-reward-calc">
+        <div class="card">
+          <div class="card-header">
+            <h2>① 獲得した要塞・砦の報酬を追加</h2>
+            <button class="btn btn-sub" onclick="clearRewardPools()">枠クリア</button>
+          </div>
+          <p style="font-size:0.74rem; color:var(--sub); margin:0 0 8px 0;">
+            ※「統率者の宝箱（要塞）」と「統率者の宝箱（砦）」はゲーム内の倉庫と同じく別枠で分けて表示します。同じボタンを2回押すとその枠の総数が合算されます。
+          </p>
+          <div class="preset-grid">
+            <button class="preset-btn" onclick="addRewardPool('統率者の宝箱（要塞）', 100, 2, false)">＋統率者箱(要塞 100/上限2)</button>
+            <button class="preset-btn" onclick="addRewardPool('統率者の宝箱（砦）', 40, 1, false)">＋統率者箱(砦 40/上限1)</button>
+            <button class="preset-btn" onclick="addRewardPool('SSR英雄の欠片', 420, 15, false)">＋SSR欠片(420/上限15)</button>
+            <button class="preset-btn" onclick="addRewardPool('ペット突破材料セレクト箱', 100, 2, false)">＋ペット突破箱(100/上限2)</button>
+            <button class="preset-btn" onclick="addRewardPool('火晶', 300, 10, false)">＋火晶(300/上限10)</button>
+            <button class="preset-btn buff" onclick="addRewardPool('部隊ダメージバフⅡ', 60, 2, true)">＋攻撃バフⅡ(60/上限2)</button>
+            <button class="preset-btn buff" onclick="addRewardPool('部隊HPバフⅡ', 60, 2, true)">＋HPバフⅡ(60/上限2)</button>
+            <button class="preset-btn buff" onclick="addRewardPool('出撃容量バフⅡ', 60, 2, true)">＋出征バフⅡ(60/上限2)</button>
+            <button class="preset-btn" onclick="addRewardPool('強化経験値パーツ', 500, 15, false)">＋装備パーツ(500/上限15)</button>
+            <button class="preset-btn" onclick="addRewardPool('1時間一般加速', 400, 15, false)">＋1h加速(400/上限15)</button>
+            <button class="preset-btn" onclick="addRewardPool('英雄経験値 10,000pt', 300, 10, false)">＋英雄経験値(300/上限10)</button>
+            <button class="preset-btn" style="background:#e0f2fe; border-color:#7dd3fc;" onclick="addRewardPool('その他報酬', 100, 2, false)">＋自由入力枠</button>
+          </div>
+          <div id="rewardPoolList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>② 今回の砦・要塞戦 参加者をタップ</h2>
+            <button class="btn btn-sub" onclick="setAllParticipants(0)">選択を全解除</button>
+          </div>
+          <p style="font-size:0.76rem; color:var(--sub); margin:0 0 8px 0;">
+            タップで切り替え：<strong>1回タップ＝「✓ 参加（緑）」</strong> ／ <strong>2回タップ＝「★ 複数回参加（濃緑）」</strong> ／ 3回タップ＝解除<br>
+            重み目安：<strong>参加メイン・不参加箱主(100) ＞ 不参加メイン高出席・参加サブ1(50) ＞ 不参加メイン低出席・参加サブ2(30) ＞ 不参加サブ(余りのみ)</strong>
+          </p>
+          <div class="part-toggle-grid" id="participantToggleList"></div>
+
+          <button class="btn btn-primary" style="width:100%; margin-top:12px; padding:11px;" onclick="calculateDistribution()">
+            ✨ 優先度・出席率・複数参加で一発自動振り分け！
+          </button>
+        </div>
+
+        <div class="card" id="distResultCard" style="display:none;">
+          <div class="card-header">
+            <h2>③ 振り分け結果（＋/－で微調整可）</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-success" onclick="commitRewardHistory()">受取履歴＋砦出席に記録</button>
+              <button class="btn btn-primary" onclick="copyDistResult()">チャット用コピー</button>
+            </div>
+          </div>
+          <p style="font-size:0.75rem; color:var(--sub); margin:0 0 8px 0;">
+            ※「受取履歴＋砦出席に記録」を押すと、受取回数が増えるのと同時に、②で参加（1回または複数）に選んだ人の「砦戦」出席回数＋開催数も自動で＋1されます。
+          </p>
+          <div id="distResultSummary" style="font-size:0.82rem; font-weight:bold; color:var(--primary); margin-bottom:8px;"></div>
+          <div id="distResultList"></div>
+        </div>
+      </div>
+
+      <!-- サブタブB：イベント出席率＆累計受取履歴 -->
+      <div id="sub-event-log" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <h2>① 記録・修正するイベントを選択（開催数）</h2>
+            <button class="btn btn-danger" onclick="resetAllAttendance()">今期リセット</button>
+          </div>
+          <p style="font-size:0.78rem; color:var(--sub); margin:0 0 8px 0;">
+            イベントを選んで参加者にチェックを入れ、「＋1」で記録できます。間違えたときは<strong>その人にチェックを入れて「－1（取消）」</strong>、または各イベントの小さな<strong>「－」ボタン</strong>で1人ずつ減らせます。
+          </p>
+          <div class="event-header-grid" id="eventCounters"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>② 参加者チェック＆出席履歴</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sub" onclick="clearAttChecks()">チェック解除</button>
+              <button class="btn btn-sub" onclick="toggleAttSort()" id="sortAttBtn">並び替え：出席率順</button>
+              <button class="btn btn-sub" onclick="resetRewardHistoryOnly()">受取履歴0に戻す</button>
+            </div>
+          </div>
+          <div class="att-action-bar">
+            <button class="btn btn-success" id="commitAttBtn" onclick="commitCheckedAttendance()" style="flex:1; min-width:210px;">
+              ✅ 選んだ0名＋開催数を＋1
+            </button>
+            <button class="btn btn-danger" id="rollbackAttBtn" onclick="rollbackCheckedAttendance()" style="padding:8px 12px;">
+              ↩️ 選んだ0名－1（取消）
+            </button>
+          </div>
+          <div style="margin-bottom:10px;">
+            <input type="text" id="attSearch" placeholder="🔍 名前で絞り込み..." oninput="renderAttendance()" />
+          </div>
+          <div id="attendanceList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== タブ4：名簿・IDコピー ==================== -->
+    <div id="tab-roster" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="formTitle">メンバー追加</h2>
+          <button class="btn btn-danger" id="deleteServerBtn" onclick="deleteCurrentServer()">このサーバーを削除</button>
+        </div>
+        <p style="font-size:0.76rem; color:var(--primary); margin:0 0 8px 0;">
+          💡 ゲーム内コピーの <code>[MRK]Lune</code> をそのまま貼っても、先頭の <code>[〇〇]</code> は自動でカットされます！
+        </p>
+        <div class="form-row-add">
+          <select id="allianceGroupInput" title="所属">
+            <option value="main" selected>メイン同盟</option>
+            <option value="sub">サブ同盟</option>
+            <option value="away">他同盟移動中</option>
+          </select>
+          <select id="rankInput" title="ランク">
+            <option value="R5">R5</option>
+            <option value="R4">R4</option>
+            <option value="R3" selected>R3</option>
+            <option value="R2">R2</option>
+            <option value="R1">R1</option>
+            <option value="">ランクなし</option>
+          </select>
+          <select id="acctTypeInput" title="アカウント種別">
+            <option value="main" selected>メイン</option>
+            <option value="sub1">サブ1</option>
+            <option value="sub2">サブ2</option>
+          </select>
+          <input type="text" id="nameInput" placeholder="プレイヤー名（[MRK]付きコピペOK）" />
+          <input type="text" id="idInput" inputmode="numeric" placeholder="ID（キフコ用・任意）" />
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap;">
+          <label style="font-size:0.84rem; font-weight:bold; display:flex; align-items:center; gap:4px; cursor:pointer;">
+            <input type="checkbox" id="rallyLeadInput" /> 普段の箱主（集結主・優先枠）
+          </label>
+          <input type="text" id="noteInput" style="flex:1; min-width:180px;" placeholder="メモ（任意：移動先同盟名など）" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="addMember()">＋ 現在のサーバーに追加</button>
+
+        <div style="margin-top: 8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+          <button class="btn btn-sub" onclick="stripExistingTags()">🧹 登録済みの [〇〇] タグを一括掃除</button>
+          <button class="btn btn-sub" onclick="toggleBulk()">まとめて一括登録を開く</button>
+        </div>
+        <div id="bulkArea" style="display:none; margin-top:8px;">
+          <p style="font-size: 0.78rem; color: var(--sub); margin: 4px 0;">
+            1行につき「名前 ID」または「名前」（<code>[MRK]Lune</code> のような同盟タグも自動カットされます）
+          </p>
+          <textarea id="bulkInput" rows="4" placeholder="[MRK]Lune 123456789&#10;R4 Chocolat 987654321"></textarea>
+          <button class="btn btn-primary" style="width:100%; margin-top:6px;" onclick="bulkAdd()">一括で追加する</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar" id="allianceFilterBar">
+          <button class="btn btn-sub active-filter" onclick="setRosterFilter('all', this)">全員</button>
+          <button class="btn btn-sub" onclick="setRosterFilter('main', this)">メイン同盟</button>
+          <button class="btn btn-sub" onclick="setRosterFilter('sub', this)">サブ同盟</button>
+          <button class="btn btn-sub" onclick="setRosterFilter('away', this)">他同盟移動中</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <input type="text" id="searchInput" style="flex:1; min-width:160px;" placeholder="🔍 名前・ランク・ID・メモで検索..." oninput="renderRoster()" />
+          <button class="btn btn-sub" onclick="resetDone()">キフコ済チェック全解除</button>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--sub); margin-bottom: 8px;" id="countLabel"></div>
+        <div id="memberList" class="member-list"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom: 8px;">データ保存・復元（JSON）</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sub" onclick="exportJson()">JSON書き出し（コピー）</button>
+          <button class="btn btn-sub" onclick="importJson()">JSON読み込み</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== タブ5：他同盟メモ ==================== -->
+    <div id="tab-external" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="extFormTitle">🤝 他同盟メンバー記録（自同盟と完全分離）</h2>
+        </div>
+        <p style="font-size:0.76rem; color:var(--primary); margin:0 0 8px 0;">
+          💡 名前欄に <code>[ABC]Player</code> を貼ると、同盟タグとプレイヤー名を自動で分けてセットします。自同盟の出席率や報酬計算には一切影響しません。
+        </p>
+        <div class="form-row-ext">
+          <select id="extRelInput" title="関係性">
+            <option value="ally_r4" selected>友好R4/R5</option>
+            <option value="mercenary">助っ人（傭兵）</option>
+            <option value="svs">共闘・SVS</option>
+            <option value="caution">要注意</option>
+            <option value="other">その他</option>
+          </select>
+          <input type="text" id="extTagInput" placeholder="同盟タグ (例:ABC)" />
+          <input type="text" id="extNameInput" placeholder="プレイヤー名（[ABC]付き貼付OK）" oninput="autoSplitExtTag(this.value)" />
+          <input type="text" id="extIdInput" inputmode="numeric" placeholder="ID（任意）" />
+        </div>
+        <div style="margin-bottom:8px;">
+          <input type="text" id="extNoteInput" placeholder="メモ（例：SVS連絡窓口 / 集結主 / 元の同盟名など）" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="addExternalMember()">＋ 他同盟メモに追加</button>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar" id="extRelFilterBar">
+          <button class="btn btn-sub active-filter" onclick="setExtFilter('all', this)">全員</button>
+          <button class="btn btn-sub" onclick="setExtFilter('ally_r4', this)">友好R4/R5</button>
+          <button class="btn btn-sub" onclick="setExtFilter('mercenary', this)">助っ人</button>
+          <button class="btn btn-sub" onclick="setExtFilter('svs', this)">共闘・SVS</button>
+          <button class="btn btn-sub" onclick="setExtFilter('caution', this)">要注意</button>
+          <button class="btn btn-sub" onclick="setExtFilter('other', this)">その他</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <input type="text" id="extSearchInput" style="flex:1; min-width:160px;" placeholder="🔍 同盟タグ・名前・ID・メモで検索..." oninput="renderExternal()" />
+        </div>
+        <div style="font-size: 0.8rem; color: var(--sub); margin-bottom: 8px;" id="extCountLabel"></div>
+        <div id="extMemberList" class="member-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "wos_r4_manager_3241_v5";
+    const PREV_KEYS = ["wos_r4_manager_3241_v4", "wos_r4_manager_3241_v3"];
+
+    const RANK_ORDER = { R5: 1, R4: 2, R3: 3, R2: 4, R1: 5, "": 6 };
+    const ALLIANCE_ORDER = { main: 1, sub: 2, away: 3 };
+    const ALLIANCE_LABELS = { main: "メイン同盟", sub: "サブ同盟", away: "他同盟移動中" };
+    const ACCT_LABELS = { main: "メイン", sub1: "サブ1", sub2: "サブ2" };
+    const EXT_REL_ORDER = { ally_r4: 1, mercenary: 2, svs: 3, caution: 4, other: 5 };
+    const EXT_REL_LABELS = { ally_r4: "友好R4/R5", mercenary: "助っ人", svs: "共闘・SVS", caution: "要注意", other: "その他" };
+
+    const EVENTS = [
+      { key: "bear", label: "熊罠" },
+      { key: "foundry", label: "兵器" },
+      { key: "canyon", label: "峡谷" },
+      { key: "castle", label: "王城" },
+      { key: "joe", label: "クレジョイ" },
+      { key: "fort", label: "砦戦" },
+      { key: "station", label: "ステーション" },
+      { key: "other", label: "その他" }
+    ];
+
+    function cleanPlayerName(rawName) {
+      if (!rawName) return "";
+      const cleaned = String(rawName).replace(/^\s*[\[［][^\]］]+[\]］]\s*/g, "").trim();
+      return cleaned || String(rawName).trim();
+    }
+
+    function parseTagAndName(raw) {
+      const str = String(raw || "").trim();
+      const match = str.match(/^[\[［]([^\]］]+)[\]］]\s*(.*)$/);
+      return match ? { tag: match[1].trim(), name: match[2].trim() } : { tag: "", name: str };
+    }
+
+    function createEmptyEventCounts() {
+      const obj = {};
+      EVENTS.forEach(e => obj[e.key] = 0);
+      return obj;
+    }
+
+    function createEmptyFoundry() {
+      return {
+        expectedCount: "",
+        routeA: "第2試験場・修理工場、中継所 → ＋兵器倉庫",
+        routeB: "第1試験場・修理工場、第三修理工場 → ＋兵器倉庫",
+        routeC: "スチボ、第四修理 → ＋野営地",
+        notes: "※都市攻撃されても、躍起になって反撃しない\n※控えメンバー入場タイミングで割り振り",
+        aLeader: [], aMembers: [], bLeader: [], bMembers: [], cLeader: [], cMembers: [], subs: []
+      };
+    }
+
+    function createEmptyCanyon() {
+      return {
+        expectedCount: "",
+        notes: "【優先度】\n1. 全チーム自陣の死守\n2. Cは①②③の順で進軍し敵の進路を塞ぐ\n3. A・Bは余裕があればCに援軍\n4. A・Bは更に余裕があった場合のみ進軍（△）",
+        aLeader: [], aMembers: [], bLeader: [], bMembers: [], cLeader: [], cMembers: [], subs: [], fuel: []
+      };
+    }
+
+    function getJoinLevel(m) {
+      if (typeof m.fortJoinLevel === "number") return m.fortJoinLevel;
+      return m.fortJoined ? 1 : 0;
+    }
+
+    function loadState() {
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const k of PREV_KEYS) {
+          raw = localStorage.getItem(k);
+          if (raw) break;
+        }
+      }
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.servers)) {
+            Object.values(parsed.membersByServer || {}).forEach(list => {
+              list.forEach(m => {
+                if (!m.allianceGroup) m.allianceGroup = "main";
+                if (typeof m.fortJoinLevel !== "number") m.fortJoinLevel = m.fortJoined ? 1 : 0;
+              });
+            });
+            if (!parsed.externalByServer) parsed.externalByServer = {};
+            return parsed;
+          }
+        } catch {}
+      }
+      return {
+        currentServer: "3241",
+        servers: ["3241"],
+        membersByServer: { "3241": [] },
+        externalByServer: { "3241": [] },
+        eventTotalsByServer: { "3241": createEmptyEventCounts() },
+        foundryByServer: { "3241": createEmptyFoundry() },
+        canyonByServer: { "3241": createEmptyCanyon() },
+        rewardPoolsByServer: {
+          "3241": [{ id: "p1", name: "統率者の宝箱（砦）", total: 40, cap: 1, isBuff: false }]
+        }
+      };
+    }
+
+    let state = loadState();
+    let activeFoundrySlot = "aMembers";
+    let activeCanyonSlot = "aMembers";
+    let activeAttEvent = "bear";
+    let checkedAttUids = new Set();
+    let sortAttByRate = true;
+    let rosterAllianceFilter = "all";
+    let extRelFilter = "all";
+    let lastCopiedId = null;
+    let lastCopiedExtId = null;
+    let currentDistResults = [];
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function copyText(text, toastMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(toastMsg)).catch(() => fallbackCopy(text, toastMsg));
+      } else {
+        fallbackCopy(text, toastMsg);
+      }
+    }
+
+    function fallbackCopy(text, toastMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(toastMsg);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function getMembers() {
+      if (!state.membersByServer[state.currentServer]) state.membersByServer[state.currentServer] = [];
+      return state.membersByServer[state.currentServer];
+    }
+
+    function getExternalMembers() {
+      if (!state.externalByServer) state.externalByServer = {};
+      if (!state.externalByServer[state.currentServer]) state.externalByServer[state.currentServer] = [];
+      return state.externalByServer[state.currentServer];
+    }
+
+    function getSortedMembers() {
+      return [...getMembers()].sort((a, b) => {
+        const aa = ALLIANCE_ORDER[a.allianceGroup || "main"] || 1;
+        const ab = ALLIANCE_ORDER[b.allianceGroup || "main"] || 1;
+        if (aa !== ab) return aa - ab;
+        return (RANK_ORDER[a.rank || ""] || 6) - (RANK_ORDER[b.rank || ""] || 6);
+      });
+    }
+
+    function getSortedExternalMembers() {
+      return [...getExternalMembers()].sort((a, b) => {
+        const ra = EXT_REL_ORDER[a.relation || "other"] || 5;
+        const rb = EXT_REL_ORDER[b.relation || "other"] || 5;
+        if (ra !== rb) return ra - rb;
+        return (a.allianceTag || "").localeCompare(b.allianceTag || "");
+      });
+    }
+
+    function getEventTotals() {
+      if (!state.eventTotalsByServer[state.currentServer]) state.eventTotalsByServer[state.currentServer] = createEmptyEventCounts();
+      return state.eventTotalsByServer[state.currentServer];
+    }
+
+    function getFoundry() {
+      if (!state.foundryByServer[state.currentServer]) state.foundryByServer[state.currentServer] = createEmptyFoundry();
+      const f = state.foundryByServer[state.currentServer];
+      if (!Array.isArray(f.subs)) f.subs = [];
+      if (f.expectedCount === undefined) f.expectedCount = "";
+      return f;
+    }
+
+    function getCanyon() {
+      if (!state.canyonByServer[state.currentServer]) state.canyonByServer[state.currentServer] = createEmptyCanyon();
+      const c = state.canyonByServer[state.currentServer];
+      if (!Array.isArray(c.subs)) c.subs = [];
+      if (c.expectedCount === undefined) c.expectedCount = "";
+      return c;
+    }
+
+    function getRewardPools() {
+      if (!state.rewardPoolsByServer) state.rewardPoolsByServer = {};
+      if (!state.rewardPoolsByServer[state.currentServer]) state.rewardPoolsByServer[state.currentServer] = [];
+      return state.rewardPoolsByServer[state.currentServer];
+    }
+
+    /* ==================== サーバー・タブ ==================== */
+    function selectServer(srv) {
+      state.currentServer = srv;
+      lastCopiedId = null;
+      lastCopiedExtId = null;
+      checkedAttUids.clear();
+      currentDistResults = [];
+      document.getElementById("distResultCard").style.display = "none";
+      save();
+      renderAll();
+    }
+
+    function addServer() {
+      const name = prompt("追加するサーバー名を入力してください（例：3781 / サブ鯖）：");
+      if (!name || !name.trim()) return;
+      const trimmed = name.trim();
+      if (!state.servers.includes(trimmed)) {
+        state.servers.push(trimmed);
+        state.membersByServer[trimmed] = [];
+        state.externalByServer[trimmed] = [];
+        state.eventTotalsByServer[trimmed] = createEmptyEventCounts();
+        state.foundryByServer[trimmed] = createEmptyFoundry();
+        state.canyonByServer[trimmed] = createEmptyCanyon();
+        state.rewardPoolsByServer[trimmed] = [];
+      }
+      selectServer(trimmed);
+    }
+
+    function deleteCurrentServer() {
+      if (state.servers.length <= 1) { showToast("最後の1つは削除できません"); return; }
+      if (confirm(`サーバー「#${state.currentServer}」を削除しますか？`)) {
+        const target = state.currentServer;
+        state.servers = state.servers.filter(s => s !== target);
+        delete state.membersByServer[target];
+        delete state.externalByServer[target];
+        delete state.eventTotalsByServer[target];
+        delete state.foundryByServer[target];
+        delete state.canyonByServer[target];
+        delete state.rewardPoolsByServer[target];
+        state.currentServer = state.servers[0];
+        save();
+        renderAll();
+      }
+    }
+
+    function renderServerBar() {
+      const bar = document.getElementById("serverBar");
+      bar.innerHTML = state.servers.map(srv => {
+        const count = (state.membersByServer[srv] || []).length;
+        const active = srv === state.currentServer ? "active" : "";
+        return `<button class="server-tab ${active}" onclick="selectServer('${escapeHtml(srv)}')">#${escapeHtml(srv)} (${count})</button>`;
+      }).join("") + `<button class="server-add-btn" onclick="addServer()">＋ サーバー追加</button>`;
+    }
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll(".main-tab").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      renderAll();
+    }
+
+    function switchSubTab(subId, btnEl) {
+      document.querySelectorAll(".sub-tab").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      document.getElementById("sub-reward-calc").style.display = subId === "reward-calc" ? "block" : "none";
+      document.getElementById("sub-event-log").style.display = subId === "event-log" ? "block" : "none";
+      renderAll();
+    }
+
+    function updateMatchBadge(badgeId, actualCount, expectedRaw) {
+      const badge = document.getElementById(badgeId);
+      const exp = parseInt(expectedRaw, 10);
+      if (isNaN(exp) || exp <= 0) {
+        badge.className = "match-badge match-neutral";
+        badge.textContent = "照合待ち";
+        return;
+      }
+      const diff = actualCount - exp;
+      if (diff === 0) {
+        badge.className = "match-badge match-ok";
+        badge.textContent = `✅ 一致 (${actualCount}/${exp})`;
+      } else if (diff < 0) {
+        badge.className = "match-badge match-diff";
+        badge.textContent = `⚠️ ${Math.abs(diff)}名不足 (${actualCount}/${exp})`;
+      } else {
+        badge.className = "match-badge match-diff";
+        badge.textContent = `⚠️ ${diff}名超過 (${actualCount}/${exp})`;
+      }
+    }
+
+    /* ==================== タブ1：兵器工場 ==================== */
+    const FOUNDRY_SLOTS = [
+      { key: "aLeader", label: "Aリーダー" }, { key: "aMembers", label: "Aメンバー" },
+      { key: "bLeader", label: "Bリーダー" }, { key: "bMembers", label: "Bメンバー" },
+      { key: "cLeader", label: "Cリーダー" }, { key: "cMembers", label: "Cメンバー" },
+      { key: "subs", label: "控え" }
+    ];
+
+    function updateFoundryCounts() {
+      const f = getFoundry();
+      const countA = new Set([...f.aLeader, ...f.aMembers].map(cleanPlayerName)).size;
+      const countB = new Set([...f.bLeader, ...f.bMembers].map(cleanPlayerName)).size;
+      const countC = new Set([...f.cLeader, ...f.cMembers].map(cleanPlayerName)).size;
+      const countSubs = new Set(f.subs.map(cleanPlayerName)).size;
+      const uniqueTotal = new Set([...f.aLeader, ...f.aMembers, ...f.bLeader, ...f.bMembers, ...f.cLeader, ...f.cMembers, ...f.subs].map(cleanPlayerName)).size;
+
+      document.getElementById("fCountA").textContent = `${countA}名`;
+      document.getElementById("fCountB").textContent = `${countB}名`;
+      document.getElementById("fCountC").textContent = `${countC}名`;
+      document.getElementById("fCountSubs").textContent = `控え ${countSubs}名`;
+      document.getElementById("foundryTotalText").textContent = `割り振り合計：${uniqueTotal}名`;
+      document.getElementById("foundryBreakdownText").textContent = `内訳：A ${countA}名 / B ${countB}名 / C ${countC}名 / 控え ${countSubs}名`;
+      updateMatchBadge("foundryMatchBadge", uniqueTotal, f.expectedCount);
+    }
+
+    function renderFoundry() {
+      const f = getFoundry();
+      document.getElementById("fExpectedCount").value = f.expectedCount;
+      document.getElementById("fRouteA").value = f.routeA;
+      document.getElementById("fRouteB").value = f.routeB;
+      document.getElementById("fRouteC").value = f.routeC;
+      document.getElementById("fNotes").value = f.notes;
+
+      document.getElementById("foundrySlotSelector").innerHTML = FOUNDRY_SLOTS.map(s =>
+        `<button class="slot-btn ${activeFoundrySlot === s.key ? "active" : ""}" onclick="activeFoundrySlot='${s.key}'; renderFoundry();">${s.label}</button>`
+      ).join("");
+
+      FOUNDRY_SLOTS.forEach(s => {
+        const isLeader = s.key.includes("Leader");
+        document.getElementById("fTags-" + s.key).innerHTML = (f[s.key] || []).map((name, idx) =>
+          `<span class="tag ${isLeader ? "leader" : ""}">${escapeHtml(cleanPlayerName(name))}<button onclick="removeFoundryMember('${s.key}', ${idx})">×</button></span>`
+        ).join("");
+      });
+
+      updateFoundryCounts();
+      renderFoundryChips();
+      ["A", "B", "C", "N"].forEach(p => document.getElementById("foundryPreview" + p).textContent = buildFoundryText(p));
+    }
+
+    function renderFoundryChips() {
+      const f = getFoundry();
+      const q = document.getElementById("foundrySearch").value.trim().toLowerCase();
+      const allAssigned = new Set([...f.aLeader, ...f.aMembers, ...f.bLeader, ...f.bMembers, ...f.cLeader, ...f.cMembers, ...f.subs].map(cleanPlayerName));
+      const members = getSortedMembers();
+      const chipsEl = document.getElementById("foundryChips");
+      if (members.length === 0) {
+        chipsEl.innerHTML = `<span style="font-size:0.8rem; color:var(--sub);">「📋 名簿・ID」タブからメンバーを登録するとここに並びます</span>`;
+        return;
+      }
+      const filtered = members.filter(m => m.name.toLowerCase().includes(q) || (ALLIANCE_LABELS[m.allianceGroup || "main"] || "").includes(q));
+      chipsEl.innerHTML = filtered.map(m => {
+        const cleanName = cleanPlayerName(m.name);
+        const allyTag = m.allianceGroup && m.allianceGroup !== "main" ? `<small>[${m.allianceGroup === "sub" ? "サブ同盟" : "移動中"}]</small>` : "";
+        return `<button class="chip ${allAssigned.has(cleanName) ? "assigned" : ""}" onclick="addFoundryMember('${escapeHtml(cleanName)}')">${escapeHtml(cleanName)}${allyTag}</button>`;
+      }).join("");
+    }
+
+    function addFoundryMember(name) {
+      const f = getFoundry();
+      const cleanName = cleanPlayerName(name);
+      if (!f[activeFoundrySlot]) f[activeFoundrySlot] = [];
+      if (!f[activeFoundrySlot].map(cleanPlayerName).includes(cleanName)) {
+        f[activeFoundrySlot].push(cleanName);
+        save();
+        renderFoundry();
+      } else {
+        showToast(`${cleanName} は既にこの枠に入っています`);
+      }
+    }
+
+    function removeFoundryMember(slot, idx) { getFoundry()[slot].splice(idx, 1); save(); renderFoundry(); }
+
+    function saveFoundryText() {
+      const f = getFoundry();
+      f.expectedCount = document.getElementById("fExpectedCount").value;
+      f.routeA = document.getElementById("fRouteA").value;
+      f.routeB = document.getElementById("fRouteB").value;
+      f.routeC = document.getElementById("fRouteC").value;
+      f.notes = document.getElementById("fNotes").value;
+      save();
+      updateFoundryCounts();
+      ["A", "B", "C", "N"].forEach(p => document.getElementById("foundryPreview" + p).textContent = buildFoundryText(p));
+    }
+
+    function clearFoundry() {
+      if (!confirm("兵器工場の割り振りメンバー（控え含む）を全員クリアしますか？")) return;
+      const f = getFoundry();
+      FOUNDRY_SLOTS.forEach(s => f[s.key] = []);
+      save();
+      renderFoundry();
+    }
+
+    function buildFoundryText(part) {
+      const f = getFoundry();
+      const cleanArr = arr => arr.map(cleanPlayerName);
+      const fmtLeader = arr => arr.length ? `リーダー：${cleanArr(arr).join(" / ")}` : "リーダー：未定";
+      const fmtList = arr => arr.length ? cleanArr(arr).join(" / ") : "なし";
+      if (part === "A") return ["【Aチーム（右側）】", f.routeA, fmtLeader(f.aLeader), fmtList(f.aMembers)].join("\n");
+      if (part === "B") return ["【Bチーム（左側）】", f.routeB, fmtLeader(f.bLeader), fmtList(f.bMembers)].join("\n");
+      if (part === "C") return ["【Cチーム（上側）】", f.routeC, fmtLeader(f.cLeader), fmtList(f.cMembers)].join("\n");
+      return f.notes.trim() ? f.notes.trim() : "（注意事項は未設定です）";
+    }
+
+    function copyFoundryPart(part) {
+      const labels = { A: "① Aチーム", B: "② Bチーム", C: "③ Cチーム", N: "④ 注意事項" };
+      copyText(buildFoundryText(part), `📋 兵器編成（${labels[part]}）をコピーしました`);
+    }
+
+    function recordEventFromFoundry() {
+      const f = getFoundry();
+      const participants = new Set([...f.aLeader, ...f.aMembers, ...f.bLeader, ...f.bMembers, ...f.cLeader, ...f.cMembers, ...f.subs].map(cleanPlayerName));
+      if (participants.size === 0) { showToast("メンバーが割り振られていません"); return; }
+      if (!confirm(`兵器の開催数を＋1し、割り振り中の ${participants.size}名（控え含む）の参加数を＋1しますか？`)) return;
+      const totals = getEventTotals();
+      totals.foundry = (totals.foundry || 0) + 1;
+      getMembers().forEach(m => {
+        if (participants.has(cleanPlayerName(m.name))) {
+          if (!m.events) m.events = createEmptyEventCounts();
+          m.events.foundry = (m.events.foundry || 0) + 1;
+        }
+      });
+      save();
+      renderAll();
+      showToast(`兵器の出席（${participants.size}名）を記録しました！`);
+    }
+
+    /* ==================== タブ2：峡谷合戦 ==================== */
+    const CANYON_SLOTS = [
+      { key: "aLeader", label: "Aリーダー" }, { key: "aMembers", label: "A主力" },
+      { key: "bLeader", label: "Bリーダー" }, { key: "bMembers", label: "B主力" },
+      { key: "cLeader", label: "Cリーダー" }, { key: "cMembers", label: "C主力" },
+      { key: "subs", label: "控え" }, { key: "fuel", label: "燃料担当" }
+    ];
+
+    function updateCanyonCounts() {
+      const c = getCanyon();
+      const countA = new Set([...c.aLeader, ...c.aMembers].map(cleanPlayerName)).size;
+      const countB = new Set([...c.bLeader, ...c.bMembers].map(cleanPlayerName)).size;
+      const countC = new Set([...c.cLeader, ...c.cMembers].map(cleanPlayerName)).size;
+      const countSubs = new Set(c.subs.map(cleanPlayerName)).size;
+      const uniqueTotal = new Set([...c.aLeader, ...c.aMembers, ...c.bLeader, ...c.bMembers, ...c.cLeader, ...c.cMembers, ...c.subs].map(cleanPlayerName)).size;
+
+      document.getElementById("cCountA").textContent = `${countA}名`;
+      document.getElementById("cCountB").textContent = `${countB}名`;
+      document.getElementById("cCountC").textContent = `${countC}名`;
+      document.getElementById("cCountSubs").textContent = `控え ${countSubs}名`;
+      document.getElementById("canyonTotalText").textContent = `割り振り合計：${uniqueTotal}名`;
+      document.getElementById("canyonBreakdownText").textContent = `内訳：A ${countA}名 / B ${countB}名 / C ${countC}名 / 控え ${countSubs}名`;
+      updateMatchBadge("canyonMatchBadge", uniqueTotal, c.expectedCount);
+    }
+
+    function renderCanyon() {
+      const c = getCanyon();
+      document.getElementById("cExpectedCount").value = c.expectedCount;
+      document.getElementById("cNotes").value = c.notes;
+
+      document.getElementById("canyonSlotSelector").innerHTML = CANYON_SLOTS.map(s =>
+        `<button class="slot-btn ${activeCanyonSlot === s.key ? "active" : ""}" onclick="activeCanyonSlot='${s.key}'; renderCanyon();">${s.label}</button>`
+      ).join("");
+
+      CANYON_SLOTS.forEach(s => {
+        const isLeader = s.key.includes("Leader");
+        document.getElementById("cTags-" + s.key).innerHTML = (c[s.key] || []).map((name, idx) =>
+          `<span class="tag ${isLeader ? "leader" : ""}">${escapeHtml(cleanPlayerName(name))}<button onclick="removeCanyonMember('${s.key}', ${idx})">×</button></span>`
+        ).join("");
+      });
+
+      updateCanyonCounts();
+      renderCanyonChips();
+      ["A", "B", "C", "N"].forEach(p => document.getElementById("canyonPreview" + p).textContent = buildCanyonText(p));
+    }
+
+    function renderCanyonChips() {
+      const c = getCanyon();
+      const q = document.getElementById("canyonSearch").value.trim().toLowerCase();
+      const allAssigned = new Set([...c.aLeader, ...c.aMembers, ...c.bLeader, ...c.bMembers, ...c.cLeader, ...c.cMembers, ...c.subs].map(cleanPlayerName));
+      const members = getSortedMembers();
+      const chipsEl = document.getElementById("canyonChips");
+      if (members.length === 0) {
+        chipsEl.innerHTML = `<span style="font-size:0.8rem; color:var(--sub);">「📋 名簿・ID」タブからメンバーを登録するとここに並びます</span>`;
+        return;
+      }
+      const filtered = members.filter(m => m.name.toLowerCase().includes(q) || (ALLIANCE_LABELS[m.allianceGroup || "main"] || "").includes(q));
+      chipsEl.innerHTML = filtered.map(m => {
+        const cleanName = cleanPlayerName(m.name);
+        const allyTag = m.allianceGroup && m.allianceGroup !== "main" ? `<small>[${m.allianceGroup === "sub" ? "サブ同盟" : "移動中"}]</small>` : "";
+        return `<button class="chip ${allAssigned.has(cleanName) ? "assigned" : ""}" onclick="addCanyonMember('${escapeHtml(cleanName)}')">${escapeHtml(cleanName)}${allyTag}</button>`;
+      }).join("");
+    }
+
+    function addCanyonMember(name) {
+      const c = getCanyon();
+      const cleanName = cleanPlayerName(name);
+      if (!c[activeCanyonSlot]) c[activeCanyonSlot] = [];
+      if (!c[activeCanyonSlot].map(cleanPlayerName).includes(cleanName)) {
+        c[activeCanyonSlot].push(cleanName);
+        save();
+        renderCanyon();
+      } else {
+        showToast(`${cleanName} は既にこの枠に入っています`);
+      }
+    }
+
+    function removeCanyonMember(slot, idx) { getCanyon()[slot].splice(idx, 1); save(); renderCanyon(); }
+
+    function saveCanyonText() {
+      const c = getCanyon();
+      c.expectedCount = document.getElementById("cExpectedCount").value;
+      c.notes = document.getElementById("cNotes").value;
+      save();
+      updateCanyonCounts();
+      ["A", "B", "C", "N"].forEach(p => document.getElementById("canyonPreview" + p).textContent = buildCanyonText(p));
+    }
+
+    function clearCanyon() {
+      if (!confirm("峡谷合戦の割り振りメンバー（控え含む）を全員クリアしますか？")) return;
+      const c = getCanyon();
+      CANYON_SLOTS.forEach(s => c[s.key] = []);
+      save();
+      renderCanyon();
+    }
+
+    function buildCanyonText(part) {
+      const c = getCanyon();
+      const cleanArr = arr => arr.map(cleanPlayerName);
+      const fmtRoute = (title, leaders, members) => [
+        title,
+        `リーダー：${leaders.length ? cleanArr(leaders).join(" / ") : "未定"}`,
+        `主力：${members.length ? cleanArr(members).join(" / ") : "なし"}`
+      ].join("\n");
+      if (part === "A") return fmtRoute("【Aルート（左翼）】", c.aLeader, c.aMembers);
+      if (part === "B") return fmtRoute("【Bルート（右翼）】", c.bLeader, c.bMembers);
+      if (part === "C") return fmtRoute("【Cルート（中央）】", c.cLeader, c.cMembers);
+      const noteLines = [];
+      if (c.fuel && c.fuel.length) noteLines.push(`【燃料担当】${cleanArr(c.fuel).join(" / ")}`);
+      if (c.notes.trim()) noteLines.push(c.notes.trim());
+      return noteLines.length ? noteLines.join("\n") : "（燃料・注意事項は未設定です）";
+    }
+
+    function copyCanyonPart(part) {
+      const labels = { A: "① Aルート", B: "② Bルート", C: "③ Cルート", N: "④ 燃料・注意" };
+      copyText(buildCanyonText(part), `📋 峡谷編成（${labels[part]}）をコピーしました`);
+    }
+
+    function recordEventFromCanyon() {
+      const c = getCanyon();
+      const participants = new Set([...c.aLeader, ...c.aMembers, ...c.bLeader, ...c.bMembers, ...c.cLeader, ...c.cMembers, ...c.subs, ...(c.fuel || [])].map(cleanPlayerName));
+      if (participants.size === 0) { showToast("メンバーが割り振られていません"); return; }
+      if (!confirm(`峡谷の開催数を＋1し、割り振り中の ${participants.size}名（控え含む）の参加数を＋1しますか？`)) return;
+      const totals = getEventTotals();
+      totals.canyon = (totals.canyon || 0) + 1;
+      getMembers().forEach(m => {
+        if (participants.has(cleanPlayerName(m.name))) {
+          if (!m.events) m.events = createEmptyEventCounts();
+          m.events.canyon = (m.events.canyon || 0) + 1;
+        }
+      });
+      save();
+      renderAll();
+      showToast(`峡谷の出席（${participants.size}名）を記録しました！`);
+    }
+
+    /* ==================== タブ3-A：要塞・砦報酬 一発自動分配 ==================== */
+    function addRewardPool(name, total, cap, isBuff) {
+      const pools = getRewardPools();
+      // 同名（かつ「その他報酬」以外）ならその枠の総数と上限を合算（要塞箱と砦箱は名前が違うため別枠になる）
+      const existing = name !== "その他報酬" ? pools.find(p => p.name === name) : null;
+      if (existing) {
+        existing.total += total;
+        existing.cap += cap;
+        showToast(`${name} の総数を ${existing.total}個（上限${existing.cap}）に合算しました`);
+      } else {
+        pools.push({
+          id: "pool_" + Date.now() + Math.random().toString(36).slice(2, 5),
+          name,
+          total,
+          cap,
+          isBuff: !!isBuff
+        });
+      }
+      save();
+      renderRewardCalculator();
+    }
+
+    function updateRewardPool(id, field, val) {
+      const pool = getRewardPools().find(p => p.id === id);
+      if (!pool) return;
+      if (field === "name") pool.name = val;
+      if (field === "total") pool.total = Math.max(1, parseInt(val, 10) || 1);
+      if (field === "cap") pool.cap = Math.max(1, parseInt(val, 10) || 1);
+      if (field === "isBuff") pool.isBuff = !!val;
+      save();
+    }
+
+    function removeRewardPool(id) {
+      state.rewardPoolsByServer[state.currentServer] = getRewardPools().filter(p => p.id !== id);
+      save();
+      renderRewardCalculator();
+    }
+
+    function clearRewardPools() {
+      state.rewardPoolsByServer[state.currentServer] = [];
+      currentDistResults = [];
+      document.getElementById("distResultCard").style.display = "none";
+      save();
+      renderRewardCalculator();
+    }
+
+    function cycleParticipantLevel(uid) {
+      const m = getMembers().find(item => item.uid === uid);
+      if (!m) return;
+      const cur = getJoinLevel(m);
+      m.fortJoinLevel = (cur + 1) % 3; // 0 -> 1(参加) -> 2(複数参加) -> 0
+      m.fortJoined = m.fortJoinLevel > 0;
+      save();
+      renderRewardCalculator();
+    }
+
+    function setAllParticipants(level) {
+      getMembers().forEach(m => {
+        m.fortJoinLevel = level;
+        m.fortJoined = level > 0;
+      });
+      save();
+      renderRewardCalculator();
+    }
+
+    function calcMemberRate(member) {
+      const totals = getEventTotals();
+      let totalHeld = 0;
+      let totalAttended = 0;
+      EVENTS.forEach(ev => {
+        const held = totals[ev.key] || 0;
+        const att = (member.events && member.events[ev.key]) || 0;
+        totalHeld += held;
+        totalAttended += att;
+      });
+      if (totalHeld === 0) return { rate: 0, attended: 0, held: 0 };
+      return {
+        rate: Math.round((totalAttended / totalHeld) * 100),
+        attended: totalAttended,
+        held: totalHeld
+      };
+    }
+
+    function calculateDistribution() {
+      const pools = getRewardPools();
+      const members = getSortedMembers();
+
+      if (pools.length === 0) { showToast("配布する要塞・砦報酬を1つ以上追加してください"); return; }
+      if (members.length === 0) { showToast("名簿にメンバーが登録されていません"); return; }
+
+      // 今回の全報酬を通算して「すでに別枠をもらった人」を後回しにするためのトラッカー
+      const totalItemsReceivedThisRun = {};
+      members.forEach(m => totalItemsReceivedThisRun[m.uid] = 0);
+
+      currentDistResults = pools.map(pool => {
+        const isBuffPool = !!pool.isBuff || /バフ/.test(pool.name);
+        let remaining = pool.total;
+        const cap = pool.cap;
+
+        const candidates = members.map(m => {
+          const acct = m.acctType || "main";
+          const allianceGroup = m.allianceGroup || "main";
+          const joinLevel = getJoinLevel(m); // 0:不参加, 1:参加, 2:複数参加
+          const joined = joinLevel > 0;
+          const rallyLead = !!m.isRallyLead;
+          const stat = calcMemberRate(m);
+          const highAtt = stat.held > 0 && stat.rate >= 50;
+          const pastRewards = m.rewardReceivedCount || 0;
+
+          // 優先グループ（tier）と基本重み（100 / 50 / 30 / 余り）
+          let tier = 5;
+          let baseRatio = 0;
+
+          if (acct === "main") {
+            if (joined || rallyLead) {
+              tier = 1; // 参加メイン + 不参加箱主
+              baseRatio = 100;
+            } else if (highAtt) {
+              tier = 2; // 不参加メイン（高出席率）
+              baseRatio = 50;
+            } else {
+              tier = 3; // 不参加メイン（低出席率）
+              baseRatio = 30;
+            }
+          } else if (acct === "sub1") {
+            if (joined) {
+              tier = isBuffPool ? 4 : 2; // バフ以外は不参加メイン高出席(50)と同等
+              baseRatio = isBuffPool ? 10 : 50;
+            } else {
+              tier = 5;
+              baseRatio = 5;
+            }
+          } else { // sub2
+            if (joined) {
+              tier = isBuffPool ? 4 : 3; // バフ以外は不参加メイン低出席(30)と同等
+              baseRatio = isBuffPool ? 5 : 30;
+            } else {
+              tier = 5;
+              baseRatio = 2;
+            }
+          }
+
+          return {
+            uid: m.uid,
+            name: cleanPlayerName(m.name),
+            allianceGroup,
+            acctType: acct,
+            isRallyLead: rallyLead,
+            joinLevel,
+            joined,
+            rate: stat.rate,
+            attended: stat.attended,
+            pastRewards,
+            tier,
+            baseRatio,
+            count: 0
+          };
+        });
+
+        // グループ内の並び順：箱主 ＞ 複数参加 ＞ 普段の出席数多い順 ＞ 累計受取少ない順
+        const sortWithinTier = (a, b) => {
+          if (a.isRallyLead !== b.isRallyLead) return a.isRallyLead ? -1 : 1;
+          if (a.joinLevel !== b.joinLevel) return b.joinLevel - a.joinLevel;
+          if (a.attended !== b.attended) return b.attended - a.attended;
+          return a.pastRewards - b.pastRewards;
+        };
+
+        // ステップ1：まずは「最低1個みんなに配る」（優先グループ順・未受取者優先）
+        const activeTiers = isBuffPool ? [1, 2, 3] : [1, 2, 3, 4];
+        for (const t of activeTiers) {
+          if (remaining <= 0) break;
+          const group = candidates.filter(c => c.tier === t).sort((a, b) => {
+            // 今回の分配でまだ何ももらっていない人を最優先
+            const gotA = totalItemsReceivedThisRun[a.uid] || 0;
+            const gotB = totalItemsReceivedThisRun[b.uid] || 0;
+            if (gotA !== gotB) return gotA - gotB;
+            return sortWithinTier(a, b);
+          });
+          for (const c of group) {
+            if (remaining <= 0) break;
+            if (c.count < cap) {
+              c.count += 1;
+              remaining -= 1;
+              totalItemsReceivedThisRun[c.uid] = (totalItemsReceivedThisRun[c.uid] || 0) + 1;
+            }
+          }
+        }
+
+        // ステップ2：残りを 100 : 50 : 30 の比率目安で配分（端数は優先順）
+        if (remaining > 0) {
+          const eligible = candidates.filter(c => c.count < cap && (isBuffPool ? c.acctType === "main" : c.tier <= 4));
+          const ratioSum = eligible.reduce((s, c) => s + c.baseRatio, 0);
+
+          if (ratioSum > 0) {
+            // まず比率に応じた追加分を配分
+            const initialRem = remaining;
+            eligible.forEach(c => {
+              const targetTotal = Math.min(cap, Math.round(( (pool.total) * c.baseRatio ) / (candidates.filter(x => x.baseRatio > 0).reduce((s, x) => s + x.baseRatio, 0) || 1)));
+              const add = Math.max(0, Math.min(cap - c.count, targetTotal - c.count, remaining));
+              if (add > 0) {
+                c.count += add;
+                remaining -= add;
+                totalItemsReceivedThisRun[c.uid] += add;
+              }
+            });
+          }
+
+          // それでも余っていれば、優先グループ順（1 -> 2 -> 3 -> 4 -> 5）に上限まで1個ずつ配り切る
+          const allTiers = [1, 2, 3, 4, 5];
+          let safety = 0;
+          while (remaining > 0 && safety < 5000) {
+            let given = false;
+            for (const t of allTiers) {
+              if (remaining <= 0) break;
+              const group = candidates.filter(c => c.tier === t && c.count < cap).sort(sortWithinTier);
+              for (const c of group) {
+                if (remaining <= 0) break;
+                c.count += 1;
+                remaining -= 1;
+                totalItemsReceivedThisRun[c.uid] += 1;
+                given = true;
+              }
+            }
+            if (!given) break;
+            safety++;
+          }
+        }
+
+        // 表示順：配布個数が多い順 ＞ 優先グループ順
+        candidates.sort((a, b) => (b.count > 0 ? 1 : 0) - (a.count > 0 ? 1 : 0) || a.tier - b.tier || b.count - a.count || sortWithinTier(a, b));
+
+        return {
+          poolId: pool.id,
+          poolName: pool.name,
+          total: pool.total,
+          cap,
+          isBuff: isBuffPool,
+          allocations: candidates
+        };
+      });
+
+      renderDistResults();
+      document.getElementById("distResultCard").style.display = "block";
+      showToast("優先度・比率（100:50:30）で自動振り分けしました！");
+    }
+
+    function adjustDistCount(poolIdx, uid, delta) {
+      const poolRes = currentDistResults[poolIdx];
+      if (!poolRes) return;
+      const item = poolRes.allocations.find(a => a.uid === uid);
+      if (!item) return;
+      const next = item.count + delta;
+      if (next < 0) return;
+      if (next > poolRes.cap) { showToast(`この報酬の上限は1人 ${poolRes.cap}個 です`); return; }
+      item.count = next;
+      renderDistResults();
+    }
+
+    function renderDistResults() {
+      const summaryLines = currentDistResults.map(p => {
+        const used = p.allocations.reduce((s, a) => s + a.count, 0);
+        return `${p.poolName}：配分 ${used} / ${p.total}個（残り ${p.total - used}個）`;
+      });
+      document.getElementById("distResultSummary").innerHTML = summaryLines.join("<br>");
+
+      document.getElementById("distResultList").innerHTML = currentDistResults.map((p, pIdx) => {
+        const rows = p.allocations.map(a => {
+          const allyBadge = a.allianceGroup !== "main" ? `<span class="alliance-badge ally-${a.allianceGroup}">${ALLIANCE_LABELS[a.allianceGroup]}</span>` : "";
+          const badge = `<span class="acct-badge acct-${a.acctType}">${ACCT_LABELS[a.acctType]}</span>`;
+          const rally = a.isRallyLead ? `<span class="rally-badge">箱主</span>` : "";
+          const joinTag = a.joinLevel === 2
+            ? `<span style="color:#15803d; font-size:0.74rem; font-weight:bold;">[★複数参加]</span>`
+            : a.joinLevel === 1
+              ? `<span style="color:#16a34a; font-size:0.74rem; font-weight:bold;">[✓参加]</span>`
+              : `<span style="color:#64748b; font-size:0.74rem;">[不参加・出席${a.rate}%]</span>`;
+          return `
+            <div class="dist-row" style="opacity:${a.count === 0 ? 0.5 : 1};">
+              <div>
+                ${allyBadge}<strong>${escapeHtml(a.name)}</strong>${badge}${rally} ${joinTag}
+                <div style="font-size:0.72rem; color:var(--sub);">累計受取: ${a.pastRewards}回</div>
+              </div>
+              <div class="dist-controls">
+                <button class="mini-btn" onclick="adjustDistCount(${pIdx}, '${a.uid}', -1)">-</button>
+                <strong style="min-width:42px; text-align:center; font-size:0.95rem;">${a.count}個</strong>
+                <button class="mini-btn" onclick="adjustDistCount(${pIdx}, '${a.uid}', 1)">+</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div style="border:1px solid var(--border); border-radius:10px; margin-bottom:10px; overflow:hidden;">
+            <div style="background:#0f172a; color:#fff; padding:6px 10px; font-size:0.85rem; font-weight:bold;">
+              🎁 ${escapeHtml(p.poolName)}（総数 ${p.total}個 / 1人上限 ${p.cap}個）${p.isBuff ? " ※メイン優先" : ""}
+            </div>
+            ${rows}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function commitRewardHistory() {
+      if (!currentDistResults.length) return;
+      const members = getMembers();
+      const joinedCount = members.filter(m => getJoinLevel(m) > 0).length;
+      const confirmMsg = joinedCount > 0
+        ? `今回の振り分け結果を「累計受取履歴」に記録し、同時に選択中の参加者 ${joinedCount}名の「砦戦」出席回数（＋開催数1）も＋1しますか？`
+        : "今回の振り分け結果を各メンバーの「累計受取履歴」に加算して記録しますか？（※②で参加者が未選択のため砦戦出席数は増えません）";
+
+      if (!confirm(confirmMsg)) return;
+
+      const receivedMap = {};
+      currentDistResults.forEach(p => {
+        p.allocations.forEach(a => {
+          if (a.count > 0) receivedMap[a.uid] = (receivedMap[a.uid] || 0) + 1;
+        });
+      });
+
+      const totals = getEventTotals();
+      if (joinedCount > 0) totals.fort = (totals.fort || 0) + 1;
+
+      members.forEach(m => {
+        if (receivedMap[m.uid]) m.rewardReceivedCount = (m.rewardReceivedCount || 0) + receivedMap[m.uid];
+        if (getJoinLevel(m) > 0) {
+          if (!m.events) m.events = createEmptyEventCounts();
+          m.events.fort = (m.events.fort || 0) + 1;
+          m.fortJoinLevel = 0;
+          m.fortJoined = false;
+        }
+      });
+
+      save();
+      renderAll();
+      showToast(joinedCount > 0 ? `受取履歴と砦戦出席（${joinedCount}名）を記録しました！` : "累計受取履歴に記録しました！");
+    }
+
+    function copyDistResult() {
+      if (!currentDistResults.length) return;
+      const lines = ["【要塞・砦 報酬配布リスト】"];
+      currentDistResults.forEach(p => {
+        lines.push(`▼ ${p.poolName}`);
+        const winners = p.allocations.filter(a => a.count > 0);
+        if (winners.length === 0) {
+          lines.push("対象なし");
+        } else {
+          winners.forEach(w => {
+            const awayNote = w.allianceGroup === "away" ? "（移動中）" : "";
+            lines.push(`・${cleanPlayerName(w.name)}${awayNote}：${w.count}個`);
+          });
+        }
+      });
+      copyText(lines.join("\n"), "📋 報酬配布リストをコピーしました");
+    }
+
+    function renderRewardCalculator() {
+      const pools = getRewardPools();
+      const poolEl = document.getElementById("rewardPoolList");
+      if (pools.length === 0) {
+        poolEl.innerHTML = `<div style="font-size:0.8rem; color:var(--sub); padding:6px;">上のボタンから獲得した要塞・砦報酬を追加してください</div>`;
+      } else {
+        poolEl.innerHTML = pools.map(p => `
+          <div class="pool-item">
+            <div>
+              <label>報酬名</label>
+              <input type="text" value="${escapeHtml(p.name)}" onchange="updateRewardPool('${p.id}', 'name', this.value)" style="padding:5px 7px; font-size:0.8rem;" />
+            </div>
+            <div>
+              <label>総数</label>
+              <input type="number" min="1" value="${p.total}" onchange="updateRewardPool('${p.id}', 'total', this.value)" style="padding:5px 6px; font-size:0.8rem;" />
+            </div>
+            <div>
+              <label>1人上限</label>
+              <input type="number" min="1" value="${p.cap}" onchange="updateRewardPool('${p.id}', 'cap', this.value)" style="padding:5px 6px; font-size:0.8rem;" />
+            </div>
+            <div style="text-align:center;">
+              <label>バフ制限</label>
+              <input type="checkbox" ${p.isBuff ? "checked" : ""} onchange="updateRewardPool('${p.id}', 'isBuff', this.checked)" title="メイン優先（余りのみサブ）" />
+            </div>
+            <button class="btn btn-danger" onclick="removeRewardPool('${p.id}')" style="margin-top:14px; padding:4px 7px;">×</button>
+          </div>
+        `).join("");
+      }
+
+      const members = getSortedMembers();
+      const partEl = document.getElementById("participantToggleList");
+      if (members.length === 0) {
+        partEl.innerHTML = `<span style="font-size:0.8rem; color:var(--sub);">名簿にメンバーが登録されていません</span>`;
+      } else {
+        partEl.innerHTML = members.map(m => {
+          const lvl = getJoinLevel(m);
+          const cls = lvl === 2 ? "joined-2" : lvl === 1 ? "joined-1" : "";
+          const prefix = lvl === 2 ? "★複数 " : lvl === 1 ? "✓ " : "";
+          const acct = ACCT_LABELS[m.acctType || "main"];
+          const ally = m.allianceGroup === "away" ? "/移動中" : m.allianceGroup === "sub" ? "/サブ同盟" : "";
+          return `<span class="part-chip ${cls}" onclick="cycleParticipantLevel('${m.uid}')">
+            ${prefix}${escapeHtml(cleanPlayerName(m.name))} (${acct}${m.isRallyLead ? "★箱主" : ""}${ally})
+          </span>`;
+        }).join("");
+      }
+    }
+
+    /* ==================== タブ3-B：イベント出席率＆履歴 ==================== */
+    function selectAttEvent(evKey) { activeAttEvent = evKey; renderAttendance(); }
+    function toggleAttCheck(uid) {
+      if (checkedAttUids.has(uid)) checkedAttUids.delete(uid);
+      else checkedAttUids.add(uid);
+      renderAttendance();
+    }
+    function clearAttChecks() { checkedAttUids.clear(); renderAttendance(); }
+
+    function commitCheckedAttendance() {
+      const evObj = EVENTS.find(e => e.key === activeAttEvent) || EVENTS[0];
+      const count = checkedAttUids.size;
+      if (count === 0) { showToast("参加したメンバーにチェックを入れてください"); return; }
+      if (!confirm(`「${evObj.label}」の開催数を＋1し、チェックした ${count}名の出席数を＋1しますか？`)) return;
+      const totals = getEventTotals();
+      totals[evObj.key] = (totals[evObj.key] || 0) + 1;
+      getMembers().forEach(m => {
+        if (checkedAttUids.has(m.uid)) {
+          if (!m.events) m.events = createEmptyEventCounts();
+          m.events[evObj.key] = (m.events[evObj.key] || 0) + 1;
+        }
+      });
+      checkedAttUids.clear();
+      save();
+      renderAttendance();
+      showToast(`${evObj.label}の出席（${count}名）を記録しました！`);
+    }
+
+    function rollbackCheckedAttendance() {
+      const evObj = EVENTS.find(e => e.key === activeAttEvent) || EVENTS[0];
+      const count = checkedAttUids.size;
+      if (count === 0) { showToast("取り消したいメンバーにチェックを入れてください"); return; }
+      if (!confirm(`チェックした ${count}名の「${evObj.label}」の出席数を－1しますか？（※開催数も減らす場合は上の開催数「-」を押してください）`)) return;
+      getMembers().forEach(m => {
+        if (checkedAttUids.has(m.uid)) {
+          if (!m.events) m.events = createEmptyEventCounts();
+          m.events[evObj.key] = Math.max(0, (m.events[evObj.key] || 0) - 1);
+        }
+      });
+      checkedAttUids.clear();
+      save();
+      renderAttendance();
+      showToast(`選択した${count}名の「${evObj.label}」を－1しました`);
+    }
+
+    function changeEventTotal(evKey, delta) {
+      const totals = getEventTotals();
+      totals[evKey] = Math.max(0, (totals[evKey] || 0) + delta);
+      save();
+      renderAttendance();
+    }
+
+    function changeMemberEvent(uid, evKey, delta) {
+      const m = getMembers().find(item => item.uid === uid);
+      if (!m) return;
+      if (!m.events) m.events = createEmptyEventCounts();
+      const totals = getEventTotals();
+      const nextVal = Math.max(0, (m.events[evKey] || 0) + delta);
+      m.events[evKey] = nextVal;
+      if (delta > 0 && nextVal > (totals[evKey] || 0)) totals[evKey] = nextVal;
+      save();
+      renderAttendance();
+    }
+
+    function toggleAttSort() {
+      sortAttByRate = !sortAttByRate;
+      document.getElementById("sortAttBtn").textContent = sortAttByRate ? "並び替え：出席率順" : "並び替え：所属・ランク順";
+      renderAttendance();
+    }
+
+    function resetAllAttendance() {
+      if (!confirm("このサーバーの全イベント開催数とメンバー出席数を0にリセットしますか？")) return;
+      state.eventTotalsByServer[state.currentServer] = createEmptyEventCounts();
+      getMembers().forEach(m => m.events = createEmptyEventCounts());
+      checkedAttUids.clear();
+      save();
+      renderAttendance();
+      showToast("出席データをリセットしました");
+    }
+
+    function resetRewardHistoryOnly() {
+      if (!confirm("全員の「累計報酬受取回数」を0にリセットしますか？")) return;
+      getMembers().forEach(m => m.rewardReceivedCount = 0);
+      save();
+      renderAttendance();
+      showToast("累計受取履歴をリセットしました");
+    }
+
+    function renderAttendance() {
+      const totals = getEventTotals();
+      const activeEvObj = EVENTS.find(e => e.key === activeAttEvent) || EVENTS[0];
+
+      document.getElementById("eventCounters").innerHTML = EVENTS.map(ev => {
+        const isSelected = ev.key === activeAttEvent;
+        return `
+          <div class="ev-select-card ${isSelected ? "selected" : ""}" onclick="selectAttEvent('${ev.key}')">
+            <div class="ev-name">${isSelected ? "● " : ""}${ev.label}</div>
+            <div class="ev-counter-controls" onclick="event.stopPropagation()">
+              <button class="mini-btn" onclick="changeEventTotal('${ev.key}', -1)">-</button>
+              <strong>${totals[ev.key] || 0}回</strong>
+              <button class="mini-btn" onclick="changeEventTotal('${ev.key}', 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const commitBtn = document.getElementById("commitAttBtn");
+      if (commitBtn) commitBtn.textContent = `✅ 【${activeEvObj.label}】選んだ${checkedAttUids.size}名＋開催数を＋1`;
+      const rollbackBtn = document.getElementById("rollbackAttBtn");
+      if (rollbackBtn) rollbackBtn.textContent = `↩️ 【${activeEvObj.label}】選んだ${checkedAttUids.size}名－1（取消）`;
+
+      const q = document.getElementById("attSearch").value.trim().toLowerCase();
+      let list = getSortedMembers().filter(m => m.name.toLowerCase().includes(q)).map(m => ({ m, stat: calcMemberRate(m) }));
+      if (sortAttByRate) list.sort((a, b) => b.stat.rate - a.stat.rate || b.stat.attended - a.stat.attended);
+
+      const listEl = document.getElementById("attendanceList");
+      if (list.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--sub); padding:16px;">メンバーが登録されていません</div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(({ m, stat }) => {
+        const isChecked = checkedAttUids.has(m.uid);
+        const pills = EVENTS.map(ev => {
+          const cnt = (m.events && m.events[ev.key]) || 0;
+          const isTarget = ev.key === activeAttEvent;
+          return `
+            <span class="ev-pill-group ${cnt > 0 ? "has-count" : ""} ${isTarget ? "active-ev-pill" : ""}">
+              <span class="ev-pill-main" onclick="changeMemberEvent('${m.uid}', '${ev.key}', 1)" title="タップで＋1">${ev.label}:${cnt}</span>
+              ${cnt > 0 ? `<button class="ev-pill-minus" onclick="changeMemberEvent('${m.uid}', '${ev.key}', -1)" title="1減らす">－</button>` : ""}
+            </span>
+          `;
+        }).join("");
+
+        const ally = m.allianceGroup || "main";
+        const allyHtml = `<span class="alliance-badge ally-${ally}">${ALLIANCE_LABELS[ally]}</span>`;
+        const rankHtml = m.rank ? `<span class="rank-badge rank-${escapeHtml(m.rank)}">${escapeHtml(m.rank)}</span>` : "";
+        const acct = m.acctType || "main";
+        const acctHtml = `<span class="acct-badge acct-${acct}">${ACCT_LABELS[acct]}</span>`;
+        const rallyHtml = m.isRallyLead ? `<span class="rally-badge">箱主</span>` : "";
+
+        return `
+          <div class="att-card ${isChecked ? "checked-row" : ""}">
+            <div class="att-top">
+              <label class="att-check-label">
+                <input type="checkbox" class="att-check" ${isChecked ? "checked" : ""} onchange="toggleAttCheck('${m.uid}')" />
+                <span style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                  ${allyHtml}${rankHtml}<strong>${escapeHtml(cleanPlayerName(m.name))}</strong>${acctHtml}${rallyHtml}
+                </span>
+              </label>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="att-rate-badge">出席 ${stat.rate}% (${stat.attended}/${stat.held})</span>
+                <span class="reward-hist-badge">報酬受取 ${m.rewardReceivedCount || 0}回</span>
+              </div>
+            </div>
+            <div class="att-ev-pills">${pills}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ==================== タブ4：名簿＆IDコピー ==================== */
+    function setRosterFilter(filterVal, btnEl) {
+      rosterAllianceFilter = filterVal;
+      document.querySelectorAll("#allianceFilterBar .btn").forEach(b => b.classList.remove("active-filter"));
+      btnEl.classList.add("active-filter");
+      renderRoster();
+    }
+
+    function addMember() {
+      const allianceGroup = document.getElementById("allianceGroupInput").value;
+      const rank = document.getElementById("rankInput").value;
+      const acctType = document.getElementById("acctTypeInput").value;
+      const name = cleanPlayerName(document.getElementById("nameInput").value.trim());
+      const playerId = document.getElementById("idInput").value.trim().replace(/\s+/g, "");
+      const isRallyLead = document.getElementById("rallyLeadInput").checked;
+      const note = document.getElementById("noteInput").value.trim();
+
+      if (!name) { showToast("プレイヤー名を入力してください"); return; }
+      getMembers().push({
+        uid: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        allianceGroup, rank, acctType, isRallyLead, name, playerId, note,
+        done: false, fortJoined: false, fortJoinLevel: 0, rewardReceivedCount: 0,
+        events: createEmptyEventCounts()
+      });
+      document.getElementById("nameInput").value = "";
+      document.getElementById("idInput").value = "";
+      document.getElementById("rallyLeadInput").checked = false;
+      document.getElementById("noteInput").value = "";
+      save();
+      renderAll();
+      showToast(`${name} を追加しました`);
+    }
+
+    function stripExistingTags() {
+      let changed = 0;
+      getMembers().forEach(m => {
+        const cleaned = cleanPlayerName(m.name);
+        if (cleaned !== m.name) { m.name = cleaned; changed++; }
+      });
+      const f = getFoundry();
+      FOUNDRY_SLOTS.forEach(s => f[s.key] = (f[s.key] || []).map(cleanPlayerName));
+      const c = getCanyon();
+      CANYON_SLOTS.forEach(s => { if (c[s.key]) c[s.key] = c[s.key].map(cleanPlayerName); });
+      save();
+      renderAll();
+      showToast(changed > 0 ? `${changed}名の同盟タグ [〇〇] を掃除しました！` : "掃除が必要なタグはありませんでした");
+    }
+
+    function toggleBulk() {
+      const el = document.getElementById("bulkArea");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    function bulkAdd() {
+      const raw = document.getElementById("bulkInput").value.trim();
+      if (!raw) return;
+      let added = 0;
+      const list = getMembers();
+      raw.split(/\r?\n/).forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const parts = trimmed.split(/[\s,、\t]+/);
+        let rank = "R3";
+        if (/^R[1-5]$/i.test(parts[0])) rank = parts.shift().toUpperCase();
+        if (parts.length === 0) return;
+        const last = parts[parts.length - 1];
+        const isId = /^[0-9]{5,}$/.test(last);
+        const playerId = isId ? last : "";
+        const name = cleanPlayerName(isId ? parts.slice(0, -1).join(" ") : parts.join(" "));
+        if (name) {
+          list.push({
+            uid: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+            allianceGroup: "main", rank, acctType: "main", isRallyLead: false,
+            name, playerId, note: "", done: false, fortJoined: false, fortJoinLevel: 0,
+            rewardReceivedCount: 0, events: createEmptyEventCounts()
+          });
+          added++;
+        }
+      });
+      if (added > 0) {
+        document.getElementById("bulkInput").value = "";
+        save();
+        renderAll();
+        showToast(`${added}件まとめて追加しました`);
+      }
+    }
+
+    function editMember(uid) {
+      const m = getMembers().find(item => item.uid === uid);
+      if (!m) return;
+      const oldName = m.name;
+      const curAllyNum = m.allianceGroup === "sub" ? "2" : m.allianceGroup === "away" ? "3" : "1";
+      const newAllyRaw = prompt("所属（1:メイン同盟 / 2:サブ同盟 / 3:他同盟移動中）：", curAllyNum);
+      if (newAllyRaw === null) return;
+      const newRankRaw = prompt("ランク（R5 / R4 / R3 / R2 / R1 / なしは空欄）：", m.rank || "");
+      if (newRankRaw === null) return;
+      const newAcctRaw = prompt("アカウント種別（1:メイン / 2:サブ1 / 3:サブ2）：", m.acctType === "sub1" ? "2" : m.acctType === "sub2" ? "3" : "1");
+      if (newAcctRaw === null) return;
+      const newRallyRaw = prompt("普段の箱主（集結主・優先枠）ですか？（1:はい / 0:いいえ）：", m.isRallyLead ? "1" : "0");
+      if (newRallyRaw === null) return;
+      const newName = prompt("プレイヤー名（[MRK]付きのままでも自動カット）：", m.name);
+      if (newName === null) return;
+      const newId = prompt("プレイヤーID（キフコ用・空欄OK）：", m.playerId || "");
+      if (newId === null) return;
+      const newNote = prompt("メモ（移動先同盟など）：", m.note || "");
+      if (newNote === null) return;
+
+      const allyTrim = newAllyRaw.trim();
+      m.allianceGroup = (allyTrim === "2" || allyTrim === "サブ同盟") ? "sub" : (allyTrim === "3" || allyTrim === "他同盟移動中") ? "away" : "main";
+      const cleanedRank = newRankRaw.trim().toUpperCase();
+      m.rank = ["R5", "R4", "R3", "R2", "R1"].includes(cleanedRank) ? cleanedRank : "";
+      const acctTrim = newAcctRaw.trim();
+      m.acctType = (acctTrim === "2" || acctTrim === "サブ1") ? "sub1" : (acctTrim === "3" || acctTrim === "サブ2") ? "sub2" : "main";
+      m.isRallyLead = newRallyRaw.trim() === "1" || newRallyRaw.trim() === "はい";
+
+      const trimmedName = cleanPlayerName(newName);
+      if (trimmedName && trimmedName !== oldName) {
+        m.name = trimmedName;
+        const f = getFoundry();
+        FOUNDRY_SLOTS.forEach(s => f[s.key] = f[s.key].map(n => cleanPlayerName(n) === cleanPlayerName(oldName) ? trimmedName : cleanPlayerName(n)));
+        const c = getCanyon();
+        CANYON_SLOTS.forEach(s => { if (c[s.key]) c[s.key] = c[s.key].map(n => cleanPlayerName(n) === cleanPlayerName(oldName) ? trimmedName : cleanPlayerName(n)); });
+      }
+      m.playerId = newId.trim().replace(/\s+/g, "");
+      m.note = newNote.trim();
+      save();
+      renderAll();
+      showToast("メンバー情報を更新しました");
+    }
+
+    function copyMemberId(uid, playerId, name) {
+      if (!playerId) { showToast("IDが未登録です（「編集」からIDを入れられます）"); return; }
+      lastCopiedId = uid;
+      renderRoster();
+      copyText(playerId, `📋 ${cleanPlayerName(name)} のID（${playerId}）をコピーしました`);
+    }
+
+    function toggleDone(uid) {
+      const m = getMembers().find(item => item.uid === uid);
+      if (m) { m.done = !m.done; save(); renderRoster(); }
+    }
+
+    function resetDone() {
+      getMembers().forEach(m => m.done = false);
+      lastCopiedId = null;
+      save();
+      renderRoster();
+      showToast("キフコ済チェックをリセットしました");
+    }
+
+    function deleteMember(uid) {
+      const list = getMembers();
+      const m = list.find(item => item.uid === uid);
+      if (!m) return;
+      if (confirm(`「${cleanPlayerName(m.name)}」を名簿から削除しますか？`)) {
+        state.membersByServer[state.currentServer] = list.filter(item => item.uid !== uid);
+        checkedAttUids.delete(uid);
+        save();
+        renderAll();
+      }
+    }
+
+    function exportJson() { copyText(JSON.stringify(state, null, 2), "全データをJSON形式でコピーしました"); }
+
+    function importJson() {
+      const raw = prompt("読み込むJSONデータを貼り付けてください：");
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.servers) && parsed.membersByServer) {
+          if (!parsed.externalByServer) parsed.externalByServer = {};
+          state = parsed;
+          checkedAttUids.clear();
+          save();
+          renderAll();
+          showToast("データを読み込みました");
+        } else { alert("JSONの形式が正しくありません"); }
+      } catch { alert("JSONの読み込みに失敗しました"); }
+    }
+
+    function renderRoster() {
+      document.getElementById("formTitle").textContent = `メンバー追加（#${state.currentServer}）`;
+      document.getElementById("deleteServerBtn").style.display = state.servers.length > 1 ? "inline-block" : "none";
+      const members = getSortedMembers();
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = members.filter(m => {
+        const ally = m.allianceGroup || "main";
+        if (rosterAllianceFilter !== "all" && ally !== rosterAllianceFilter) return false;
+        return m.name.toLowerCase().includes(q) || (m.rank && m.rank.toLowerCase().includes(q)) || (ALLIANCE_LABELS[ally] || "").includes(q) || (m.playerId && m.playerId.includes(q)) || (m.note && m.note.toLowerCase().includes(q));
+      });
+
+      const doneCount = members.filter(m => m.done).length;
+      const mainAllyCount = members.filter(m => (m.allianceGroup || "main") === "main").length;
+      const subAllyCount = members.filter(m => m.allianceGroup === "sub").length;
+      const awayCount = members.filter(m => m.allianceGroup === "away").length;
+      document.getElementById("countLabel").textContent = `#${state.currentServer} 全${members.length}名（メイン同盟:${mainAllyCount} / サブ同盟:${subAllyCount} / 移動中:${awayCount} ｜ キフコ済:${doneCount}）`;
+
+      const listEl = document.getElementById("memberList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--sub); padding:16px;">該当するメンバーがいません</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(m => {
+        const isCopied = lastCopiedId === m.uid;
+        const ally = m.allianceGroup || "main";
+        const allyHtml = `<span class="alliance-badge ally-${ally}">${ALLIANCE_LABELS[ally]}</span>`;
+        const rankHtml = m.rank ? `<span class="rank-badge rank-${escapeHtml(m.rank)}">${escapeHtml(m.rank)}</span>` : "";
+        const acct = m.acctType || "main";
+        const acctHtml = `<span class="acct-badge acct-${acct}">${ACCT_LABELS[acct]}</span>`;
+        const rallyHtml = m.isRallyLead ? `<span class="rally-badge">箱主</span>` : "";
+        const displayName = cleanPlayerName(m.name);
+        return `
+          <div class="member-item ${m.done ? "done" : ""}">
+            <div class="member-left">
+              <input type="checkbox" class="done-check" ${m.done ? "checked" : ""} onchange="toggleDone('${m.uid}')" title="キフコ配布済チェック" />
+              <div class="member-info">
+                <div class="member-name">${allyHtml}${rankHtml}${escapeHtml(displayName)}${acctHtml}${rallyHtml}</div>
+                <div class="member-meta">ID: ${m.playerId ? escapeHtml(m.playerId) : "未登録"}${m.note ? " ｜ " + escapeHtml(m.note) : ""}</div>
+              </div>
+            </div>
+            <div class="member-actions">
+              <button class="btn btn-copy ${isCopied ? "copied" : ""}" onclick="copyMemberId('${m.uid}', '${escapeHtml(m.playerId)}', '${escapeHtml(displayName)}')">${isCopied ? "コピー済 ✓" : "IDコピー"}</button>
+              <button class="btn btn-sub" onclick="editMember('${m.uid}')">編集</button>
+              <button class="btn btn-danger" onclick="deleteMember('${m.uid}')">削除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ==================== タブ5：他同盟メモ ==================== */
+    function autoSplitExtTag(val) {
+      const parsed = parseTagAndName(val);
+      if (parsed.tag) {
+        const tagInput = document.getElementById("extTagInput");
+        if (!tagInput.value.trim()) tagInput.value = parsed.tag;
+        document.getElementById("extNameInput").value = parsed.name;
+      }
+    }
+
+    function setExtFilter(relVal, btnEl) {
+      extRelFilter = relVal;
+      document.querySelectorAll("#extRelFilterBar .btn").forEach(b => b.classList.remove("active-filter"));
+      btnEl.classList.add("active-filter");
+      renderExternal();
+    }
+
+    function addExternalMember() {
+      const relation = document.getElementById("extRelInput").value;
+      let allianceTag = document.getElementById("extTagInput").value.trim().replace(/^[\[［]|[\]］]$/g, "");
+      const parsed = parseTagAndName(document.getElementById("extNameInput").value.trim());
+      if (!allianceTag && parsed.tag) allianceTag = parsed.tag;
+      const name = parsed.name;
+      const playerId = document.getElementById("extIdInput").value.trim().replace(/\s+/g, "");
+      const note = document.getElementById("extNoteInput").value.trim();
+
+      if (!name) { showToast("プレイヤー名を入力してください"); return; }
+      getExternalMembers().push({
+        uid: "ext_" + Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        relation, allianceTag, name, playerId, note
+      });
+      document.getElementById("extTagInput").value = "";
+      document.getElementById("extNameInput").value = "";
+      document.getElementById("extIdInput").value = "";
+      document.getElementById("extNoteInput").value = "";
+      save();
+      renderExternal();
+      showToast(`${allianceTag ? `[${allianceTag}]` : ""}${name} を他同盟メモに追加しました`);
+    }
+
+    function editExternalMember(uid) {
+      const m = getExternalMembers().find(item => item.uid === uid);
+      if (!m) return;
+      const curRelNum = m.relation === "mercenary" ? "2" : m.relation === "svs" ? "3" : m.relation === "caution" ? "4" : m.relation === "other" ? "5" : "1";
+      const newRelRaw = prompt("関係性（1:友好R4/R5 / 2:助っ人 / 3:共闘・SVS / 4:要注意 / 5:その他）：", curRelNum);
+      if (newRelRaw === null) return;
+      const newTagRaw = prompt("同盟名タグ（例：ABC / なしは空欄）：", m.allianceTag || "");
+      if (newTagRaw === null) return;
+      const newNameRaw = prompt("プレイヤー名：", m.name);
+      if (newNameRaw === null) return;
+      const newIdRaw = prompt("プレイヤーID（空欄OK）：", m.playerId || "");
+      if (newIdRaw === null) return;
+      const newNoteRaw = prompt("メモ：", m.note || "");
+      if (newNoteRaw === null) return;
+
+      const rTrim = newRelRaw.trim();
+      m.relation = (rTrim === "2" || rTrim === "助っ人") ? "mercenary" : (rTrim === "3" || rTrim === "共闘・SVS") ? "svs" : (rTrim === "4" || rTrim === "要注意") ? "caution" : (rTrim === "5" || rTrim === "その他") ? "other" : "ally_r4";
+      let cleanedTag = newTagRaw.trim().replace(/^[\[［]|[\]］]$/g, "");
+      const parsed = parseTagAndName(newNameRaw);
+      if (!cleanedTag && parsed.tag) cleanedTag = parsed.tag;
+      m.allianceTag = cleanedTag;
+      if (parsed.name) m.name = parsed.name;
+      m.playerId = newIdRaw.trim().replace(/\s+/g, "");
+      m.note = newNoteRaw.trim();
+      save();
+      renderExternal();
+      showToast("他同盟メモを更新しました");
+    }
+
+    function copyExternalId(uid, playerId, tag, name) {
+      if (!playerId) { showToast("IDが未登録です（「編集」からIDを入れられます）"); return; }
+      lastCopiedExtId = uid;
+      renderExternal();
+      copyText(playerId, `📋 ${tag ? `[${tag}]` : ""}${name} のID（${playerId}）をコピーしました`);
+    }
+
+    function deleteExternalMember(uid) {
+      const list = getExternalMembers();
+      const m = list.find(item => item.uid === uid);
+      if (!m) return;
+      if (confirm(`「${m.allianceTag ? `[${m.allianceTag}]` : ""}${m.name}」を他同盟メモから削除しますか？`)) {
+        state.externalByServer[state.currentServer] = list.filter(item => item.uid !== uid);
+        save();
+        renderExternal();
+      }
+    }
+
+    function renderExternal() {
+      document.getElementById("extFormTitle").textContent = `🤝 他同盟メンバー記録（#${state.currentServer}）`;
+      const list = getSortedExternalMembers();
+      const q = document.getElementById("extSearchInput").value.trim().toLowerCase();
+      const filtered = list.filter(m => {
+        const rel = m.relation || "other";
+        if (extRelFilter !== "all" && rel !== extRelFilter) return false;
+        return m.name.toLowerCase().includes(q) || (m.allianceTag && m.allianceTag.toLowerCase().includes(q)) || (EXT_REL_LABELS[rel] || "").includes(q) || (m.playerId && m.playerId.includes(q)) || (m.note && m.note.toLowerCase().includes(q));
+      });
+
+      document.getElementById("extCountLabel").textContent = `#${state.currentServer} 他同盟記録 全${list.length}名（表示中：${filtered.length}名）`;
+      const listEl = document.getElementById("extMemberList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--sub); padding:16px;">該当する他同盟メンバーの記録がありません</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(m => {
+        const isCopied = lastCopiedExtId === m.uid;
+        const rel = m.relation || "other";
+        const relHtml = `<span class="rel-badge rel-${rel}">${EXT_REL_LABELS[rel]}</span>`;
+        const tagHtml = m.allianceTag ? `<span class="ext-tag-badge">[${escapeHtml(m.allianceTag)}]</span>` : "";
+        return `
+          <div class="member-item">
+            <div class="member-left">
+              <div class="member-info">
+                <div class="member-name">${relHtml}${tagHtml}${escapeHtml(m.name)}</div>
+                <div class="member-meta">ID: ${m.playerId ? escapeHtml(m.playerId) : "未登録"}${m.note ? " ｜ " + escapeHtml(m.note) : ""}</div>
+              </div>
+            </div>
+            <div class="member-actions">
+              <button class="btn btn-copy ${isCopied ? "copied" : ""}" onclick="copyExternalId('${m.uid}', '${escapeHtml(m.playerId)}', '${escapeHtml(m.allianceTag)}', '${escapeHtml(m.name)}')">${isCopied ? "コピー済 ✓" : "IDコピー"}</button>
+              <button class="btn btn-sub" onclick="editExternalMember('${m.uid}')">編集</button>
+              <button class="btn btn-danger" onclick="deleteExternalMember('${m.uid}')">削除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderServerBar();
+      renderFoundry();
+      renderCanyon();
+      renderRewardCalculator();
+      renderAttendance();
+      renderRoster();
+      renderExternal();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
