@@ -1,6 +1,6 @@
 /* ==========================================
-   Whiteout Checklist V5.6
-   script.js (秘宝ハンター・氷結の秘宝セット対応)
+   Whiteout Checklist V5.6.1
+   script.js (9時リセット確実化・同期安定化版)
 ========================================== */
 
 const STORAGE_INTERVALS = [
@@ -25,53 +25,72 @@ function getWosLogicalToday(now = new Date()) {
     return logical;
 }
 
+function getLatest9amResetDate(now = new Date()) {
+    const resetTime = new Date(now);
+    resetTime.setHours(9, 0, 0, 0);
+    if (now < resetTime) {
+        resetTime.setDate(resetTime.getDate() - 1);
+    }
+    return resetTime;
+}
+
 function parseDateYMD(dateStr) {
     const [y, m, d] = dateStr.split("-").map(Number);
     return new Date(y, m - 1, d);
 }
 
-function checkDailyReset() {
-    const lastResetStr = localStorage.getItem("ws_last_reset_date");
-    const now = new Date();
+function performDailyReset(resetTime = getLatest9amResetDate(new Date())) {
+    const keysToRemove = [];
 
-    let resetTime = new Date();
-    resetTime.setHours(9, 0, 0, 0);
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
 
-    if (now < resetTime) {
-        resetTime.setDate(resetTime.getDate() - 1);
+        if (key === "officer_list") {
+            try {
+                let officers = JSON.parse(localStorage.getItem("officer_list") || "[]");
+                officers = officers.map(o => ({ ...o, checked: false }));
+                localStorage.setItem("officer_list", JSON.stringify(officers));
+            } catch (e) {}
+            continue;
+        }
+
+        if (
+            key.includes("_hide_") ||
+            key.startsWith("ws_") ||
+            key.includes("_list") ||
+            key.endsWith("_bear_time") ||
+            key.endsWith("_storage_time") ||
+            key.endsWith("_hero_time")
+        ) {
+            continue;
+        }
+
+        keysToRemove.push(key);
     }
 
-    const resetTimeISO = resetTime.toISOString();
+    keysToRemove.forEach((key) => {
+        localStorage.removeItem(key);
+    });
 
-    if (!lastResetStr || new Date(lastResetStr).getTime() < resetTime.getTime()) {
-        Object.keys(localStorage).forEach(key => {
-            if (key === "wsStationManagerStateV4" || key.startsWith("ws_station") || key.startsWith("wh_expert_")) {
-                return;
-            }
+    localStorage.setItem("ws_last_reset_date", resetTime.toISOString());
+    localStorage.setItem("ws_just_reset_flag", "1");
 
-            if (key === "officer_list") {
-                try {
-                    let officers = JSON.parse(localStorage.getItem("officer_list") || "[]");
-                    officers = officers.map(o => ({ ...o, checked: false }));
-                    localStorage.setItem("officer_list", JSON.stringify(officers));
-                } catch (e) {}
-                return;
-            }
+    if (dbRef && !isApplyingRemote) {
+        pushLocalToCloud();
+    }
+}
 
-            if (
-                key.includes("_hide_") ||
-                key.startsWith("ws_") ||
-                key.includes("_list") ||
-                key.endsWith("_bear_time") ||
-                key.endsWith("_storage_time") ||
-                key.endsWith("_hero_time")
-            ) {
-                return;
-            }
-            localStorage.removeItem(key);
-        });
+function checkDailyReset(forceNow = false) {
+    const lastResetStr = localStorage.getItem("ws_last_reset_date");
+    const now = new Date();
+    const resetTime = getLatest9amResetDate(now);
 
-        localStorage.setItem("ws_last_reset_date", resetTimeISO);
+    const lastResetMs = lastResetStr ? new Date(lastResetStr).getTime() : 0;
+    const isInvalidDate = Number.isNaN(lastResetMs);
+
+    if (forceNow || !lastResetStr || isInvalidDate || lastResetMs < resetTime.getTime()) {
+        performDailyReset(resetTime);
     }
 }
 
@@ -588,9 +607,8 @@ function renderEvents() {
     }
 
     const now = new Date();
-    const wosToday = getWosLogicalToday(now); // ホワサバ上の「今日」0:00
+    const wosToday = getWosLogicalToday(now);
 
-    // 開始日時（指定日の朝9:00）
     const getEventStartTime = (e) => {
         if (!e.startDate) return null;
         const d = parseDateYMD(e.startDate);
@@ -598,7 +616,6 @@ function renderEvents() {
         return d;
     };
 
-    // 終了日時（終了日の翌日 朝9:00 または 朝8:00）
     const getEventEndTime = (e) => {
         if (!e.endDate) return null;
         const d = parseDateYMD(e.endDate);
@@ -617,7 +634,6 @@ function renderEvents() {
 
         const startTime = getEventStartTime(e);
         
-        // 開始日の朝9:00より前なら「今後の予定（予告）」へ
         if (startTime && now < startTime) {
             upcomingEvents.push(itemData);
         } else {
@@ -664,7 +680,6 @@ function renderEvents() {
             const endFormat = `${endDateObj.getMonth() + 1}/${endDateObj.getDate()}`;
             const endHourNote = endHour === 8 ? " 翌8時迄" : "";
 
-            // ホワサバ基準の「今日」と終了日の差分日数
             const diffDays = Math.round((endDateObj - wosToday) / (1000 * 60 * 60 * 24));
 
             if (now < startTime) {
@@ -957,7 +972,6 @@ function goToPresetStep2(title, days, memoText, setType = null, endHour = 9) {
     if (titleEl) titleEl.textContent = title;
     if (memoEl) memoEl.textContent = memoText ? `備考: ${memoText}` : "";
 
-    // ホワサバ基準の「今日」を初期値にする（0:00〜8:59なら前日の日付）
     const wosToday = getWosLogicalToday(new Date());
     const startDateStr = formatDateLocal(wosToday);
     const endObj = new Date(wosToday.getFullYear(), wosToday.getMonth(), wosToday.getDate() + Math.max(0, days - 1));
@@ -1594,7 +1608,7 @@ function pushLocalToCloud() {
   const payload = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k !== "ws_last_reset_date") {
+    if (k && k !== "ws_last_reset_date" && k !== "ws_just_reset_flag") {
       payload[k] = localStorage.getItem(k);
     }
   }
@@ -1616,7 +1630,6 @@ function initCloudSync() {
   const db = firebase.database(app);
   dbRef = db.ref("whiteout_checklist_shared_v1");
 
-  // 1. クラウド側のデータが変わったら自動反映
   dbRef.on("value", (snapshot) => {
     const remoteData = snapshot.val();
     if (!remoteData || typeof remoteData !== "object") {
@@ -1624,13 +1637,36 @@ function initCloudSync() {
       return;
     }
 
+    if (localStorage.getItem("ws_just_reset_flag") === "1") {
+      localStorage.removeItem("ws_just_reset_flag");
+      pushLocalToCloud();
+      return;
+    }
+
     isApplyingRemote = true;
     try {
+      Object.keys(localStorage).forEach((k) => {
+        if (
+          !(k in remoteData) &&
+          k !== "ws_last_reset_date" &&
+          k !== "ws_just_reset_flag" &&
+          k !== "ws_current_character" &&
+          k !== "ws_settings" &&
+          !k.startsWith("ws_")
+        ) {
+          localStorage.removeItem(k);
+        }
+      });
+
       Object.keys(remoteData).forEach((key) => {
         if (remoteData[key] !== null && remoteData[key] !== undefined) {
           localStorage.setItem(key, String(remoteData[key]));
         }
       });
+
+      // リモート反映後も、最新の9時リセット基準を過ぎていればリセットを実行
+      checkDailyReset();
+
       currentCharacter = localStorage.getItem(STORAGE?.character || "ws_current_character") || currentCharacter;
       renderCharacters();
       renderBear();
@@ -1653,11 +1689,16 @@ function initCloudSync() {
     updateSyncBadge("⚠️ 同期エラー", "#dc2626");
   });
 
-  // 2. iPhone Safariでも確実に動くよう、Storage.prototype.setItem をフック
   const origSetItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, value) {
     origSetItem.call(this, key, value);
-    if (this === window.localStorage && !isApplyingRemote && dbRef && key !== "ws_last_reset_date") {
+    if (
+      this === window.localStorage &&
+      !isApplyingRemote &&
+      dbRef &&
+      key !== "ws_last_reset_date" &&
+      key !== "ws_just_reset_flag"
+    ) {
       updateSyncBadge("🔄 送信中...", "#2563eb");
       dbRef.child(key).set(String(value)).then(() => {
         updateSyncBadge("☁️ 同期済み", "#16a34a");
@@ -1672,3 +1713,5 @@ function initCloudSync() {
 document.addEventListener("DOMContentLoaded", () => {
   setTimeout(initCloudSync, 100);
 });
+```[cite: 1]
+
