@@ -82,7 +82,7 @@ const DAILY_TASKS = [
 
     {
         id: "daily_infinite_trial",
-        label: "⚔️ 無限の試練（3回攻撃）"
+        label: "⚔️ 無限の試練"
     }
 
 ];
