@@ -1,6 +1,6 @@
 /* ==========================================
-   Whiteout Checklist V5.6.1
-   script.js (9時リセット確実化・同期安定化版)
+   Whiteout Checklist V5.7
+   script.js (9時リセット＆Firebase同期 安定修正版)
 ========================================== */
 
 const STORAGE_INTERVALS = [
@@ -10,14 +10,13 @@ const STORAGE_INTERVALS = [
 ];
 
 let currentCharacter = localStorage.getItem("ws_current_character") || "Lune";
-let isEditMode = false; // 編集・非表示設定モード
+let isEditMode = false;
 
 // ==========================================
 // 🕒 ホワサバ基準の日時ヘルパー（朝9時切り替え）
 // ==========================================
 function getWosLogicalToday(now = new Date()) {
     const logical = new Date(now);
-    // 朝9時前なら「前日」扱い
     if (logical.getHours() < 9) {
         logical.setDate(logical.getDate() - 1);
     }
@@ -39,6 +38,20 @@ function parseDateYMD(dateStr) {
     return new Date(y, m - 1, d);
 }
 
+// 消してはいけない設定・マスタデータの判定
+function isProtectedKey(key) {
+    if (!key) return true;
+    return (
+        key.includes("_hide_") ||
+        key.startsWith("ws_") ||
+        key.includes("_list") ||
+        key.endsWith("_bear_time") ||
+        key.endsWith("_storage_time") ||
+        key.endsWith("_hero_time") ||
+        key === "officer_list"
+    );
+}
+
 function performDailyReset(resetTime = getLatest9amResetDate(new Date())) {
     const keysToRemove = [];
 
@@ -55,14 +68,7 @@ function performDailyReset(resetTime = getLatest9amResetDate(new Date())) {
             continue;
         }
 
-        if (
-            key.includes("_hide_") ||
-            key.startsWith("ws_") ||
-            key.includes("_list") ||
-            key.endsWith("_bear_time") ||
-            key.endsWith("_storage_time") ||
-            key.endsWith("_hero_time")
-        ) {
+        if (isProtectedKey(key)) {
             continue;
         }
 
@@ -73,8 +79,8 @@ function performDailyReset(resetTime = getLatest9amResetDate(new Date())) {
         localStorage.removeItem(key);
     });
 
-    localStorage.setItem("ws_last_reset_date", resetTime.toISOString());
-    localStorage.setItem("ws_just_reset_flag", "1");
+    const resetIso = resetTime.toISOString();
+    localStorage.setItem("ws_last_reset_date", resetIso);
 
     if (dbRef && !isApplyingRemote) {
         pushLocalToCloud();
@@ -91,11 +97,21 @@ function checkDailyReset(forceNow = false) {
 
     if (forceNow || !lastResetStr || isInvalidDate || lastResetMs < resetTime.getTime()) {
         performDailyReset(resetTime);
+        return true;
     }
+    return false;
 }
 
-function init() {
-    checkDailyReset();
+function manualDailyReset() {
+    if (!confirm("全キャラのデイリー・都市・時間チェックをリセットしますか？\n（※メモ帳・イベント・ToDo・非表示設定は消えません）")) {
+        return;
+    }
+    performDailyReset(getLatest9amResetDate(new Date()));
+    refreshAllViews();
+    alert("リセットしました！");
+}
+
+function refreshAllViews() {
     renderCharacters();
     renderBear();
     renderStationSummary();
@@ -107,8 +123,27 @@ function init() {
     renderOfficers();
     renderFreeMemos();
     updateProgress();
-    setupEvents();
     applyModeState();
+}
+
+function init() {
+    checkDailyReset();
+    refreshAllViews();
+    setupEvents();
+    injectManualResetButton();
+}
+
+function injectManualResetButton() {
+    const syncEl = document.getElementById("syncStatus");
+    if (!syncEl || document.getElementById("manualResetBtn")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "manualResetBtn";
+    btn.type = "button";
+    btn.textContent = "🔄 9時リセット実行";
+    btn.style.cssText = "margin-left:8px; font-size:11px; padding:2px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; color:#475569; cursor:pointer;";
+    btn.onclick = manualDailyReset;
+    syncEl.parentNode.appendChild(btn);
 }
 
 document.addEventListener("DOMContentLoaded", init);
@@ -118,12 +153,10 @@ function getItemLabel(item) {
     return item ? (item.label || item.name || item.title || "") : "";
 }
 
-// 【キャラ別】項目が非表示にされているか判定
 function isTaskHidden(taskId) {
     return localStorage.getItem(`${currentCharacter}_hide_task_${taskId}`) === "1";
 }
 
-// 【キャラ別】項目の非表示トグル
 function toggleHideTask(taskId) {
     const key = `${currentCharacter}_hide_task_${taskId}`;
     if (isTaskHidden(taskId)) {
@@ -213,7 +246,7 @@ function renderCharacters() {
         btn.onclick = () => {
             currentCharacter = char;
             localStorage.setItem(STORAGE?.character || "ws_current_character", char);
-            init();
+            refreshAllViews();
         };
         
         container.appendChild(btn);
@@ -295,6 +328,7 @@ function completeAllDaily(state) {
     });
     renderDaily();
     updateProgress();
+    renderCharacters();
 }
 
 function renderCity() {
@@ -359,6 +393,7 @@ function completeCityByTime(timeType, state) {
     });
     renderCity();
     updateProgress();
+    renderCharacters();
 }
 
 function resetCityDouble() {
@@ -370,6 +405,7 @@ function resetCityDouble() {
     });
     renderCity();
     updateProgress();
+    renderCharacters();
 }
 
 function renderTime() {
@@ -426,6 +462,7 @@ function completeTimeGroup(groupId, state) {
     });
     renderTime();
     updateProgress();
+    renderCharacters();
 }
 
 function renderRepeat() {
@@ -526,6 +563,7 @@ function toggleTask(id, checked) {
     renderCity();
     renderTime();
     updateProgress();
+    renderCharacters();
 }
 
 function updateProgress() {
@@ -572,9 +610,6 @@ function updateProgress() {
     if (fill) fill.style.width = `${percent}%`;
     if (percentEl) percentEl.textContent = `${percent}%`;
     if (countEl) countEl.textContent = `${checked} / ${total}`;
-
-    const charProg = document.getElementById(`prog_${currentCharacter}`);
-    if (charProg) charProg.textContent = `${percent}%`;
 }
 
 function renderStationSummary() {
@@ -582,7 +617,7 @@ function renderStationSummary() {
     if (!el) return;
 
     const settings = SettingManager.get();
-    const alliance = settings.alliances[currentCharacter] || "MEL";
+    const alliance = settings.alliances[currentCharacter] || "MRK";
 
     const urgent = Number(localStorage.getItem(`ws_station_${alliance}_now`) || 0);
     const today = Number(localStorage.getItem(`ws_station_${alliance}_today`) || 0);
@@ -595,7 +630,7 @@ function renderStationSummary() {
 }
 
 // ----------------------------------------------------
-// イベント描画関数（朝9時基準 ＆ 翌8時終了対応版）
+// イベント描画関数
 // ----------------------------------------------------
 function renderEvents() {
     const container = document.getElementById("eventContainer");
@@ -824,7 +859,7 @@ function escapeHtml(text) {
 }
 
 // ----------------------------------------------------
-// ✅ ToDoリスト（ID重複防止・個別削除・編集対応）
+// ✅ ToDoリスト
 // ----------------------------------------------------
 function generateUniqueId() {
     return `todo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -929,7 +964,7 @@ function toggleOfficer(id, checked) {
 }
 
 // ----------------------------------------------------
-// ⚡ 定例セット（ステップ1：イベント選択 → ステップ2：日付設定）
+// ⚡ 定例セット
 // ----------------------------------------------------
 let pendingPresetData = null;
 
@@ -1258,8 +1293,9 @@ function setupEvents() {
                 try {
                     const data = JSON.parse(evt.target.result);
                     Object.keys(data).forEach(k => localStorage.setItem(k, data[k]));
+                    pushLocalToCloud();
                     alert("復元完了しました！");
-                    init();
+                    refreshAllViews();
                 } catch (err) {
                     alert("ファイルの読み込みに失敗しました。");
                 }
@@ -1361,15 +1397,17 @@ function initListSortable() {
     makeListSortable('officerContainer', 'officer_list');
 }
 
-// 1秒ごとに繰り返しタイマー更新、1分（60秒）ごとにイベント状態・日次リセットも自動チェック
 let tickCounter = 0;
 setInterval(() => {
     renderRepeat();
     tickCounter++;
     if (tickCounter >= 60) {
         tickCounter = 0;
-        checkDailyReset();
-        renderEvents();
+        if (checkDailyReset()) {
+            refreshAllViews();
+        } else {
+            renderEvents();
+        }
     }
 }, 1000);
 
@@ -1415,7 +1453,7 @@ if (saveSettingsBtn) {
 // ==========================================
 // 📝 がっつりメモ帳（定型文・長文保存）機能
 // ==========================================
-let currentMemoScope = "common"; // "common" or "char"
+let currentMemoScope = "common";
 let currentFreeMemoId = null;
 
 function getFreeMemoStorageKey() {
@@ -1579,7 +1617,7 @@ function copyFreeMemoToClipboard() {
 }
 
 // ==========================================
-// ☁️ Firebase Realtime Database 同期設定（iPhone Safari対応版）
+// ☁️ Firebase Realtime Database 同期設定
 // ==========================================
 const firebaseConfig = {
   apiKey: "AIzaSyBKpLYGPDWfUjYiT7FmpH1V8HQmHaSsM7s",
@@ -1608,7 +1646,7 @@ function pushLocalToCloud() {
   const payload = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k !== "ws_last_reset_date" && k !== "ws_just_reset_flag") {
+    if (k && k !== "ws_current_character") {
       payload[k] = localStorage.getItem(k);
     }
   }
@@ -1637,53 +1675,30 @@ function initCloudSync() {
       return;
     }
 
-    if (localStorage.getItem("ws_just_reset_flag") === "1") {
-      localStorage.removeItem("ws_just_reset_flag");
-      pushLocalToCloud();
-      return;
-    }
-
     isApplyingRemote = true;
     try {
+      // ローカルにしかない古いチェックキーを削除（保護キー以外）
       Object.keys(localStorage).forEach((k) => {
-        if (
-          !(k in remoteData) &&
-          k !== "ws_last_reset_date" &&
-          k !== "ws_just_reset_flag" &&
-          k !== "ws_current_character" &&
-          k !== "ws_settings" &&
-          !k.startsWith("ws_")
-        ) {
+        if (!(k in remoteData) && !isProtectedKey(k)) {
           localStorage.removeItem(k);
         }
       });
 
+      // リモートのデータを反映（今選択中のキャラだけは端末ごとに維持）
       Object.keys(remoteData).forEach((key) => {
+        if (key === "ws_current_character") return;
         if (remoteData[key] !== null && remoteData[key] !== undefined) {
           localStorage.setItem(key, String(remoteData[key]));
         }
       });
-
-      // リモート反映後も、最新の9時リセット基準を過ぎていればリセットを実行
-      checkDailyReset();
-
-      currentCharacter = localStorage.getItem(STORAGE?.character || "ws_current_character") || currentCharacter;
-      renderCharacters();
-      renderBear();
-      renderStationSummary();
-      renderDaily();
-      renderCity();
-      renderTime();
-      renderRepeat();
-      renderEvents();
-      renderOfficers();
-      renderFreeMemos();
-      updateProgress();
-      applyModeState();
-      updateSyncBadge("☁️ 同期済み", "#16a34a");
     } finally {
       isApplyingRemote = false;
     }
+
+    // リモート反映後に9時リセット基準をチェック（必要ならここで1回だけリセット＆送信）
+    checkDailyReset();
+    refreshAllViews();
+    updateSyncBadge("☁️ 同期済み", "#16a34a");
   }, (err) => {
     console.error("Firebase読み込みエラー:", err);
     updateSyncBadge("⚠️ 同期エラー", "#dc2626");
@@ -1696,8 +1711,7 @@ function initCloudSync() {
       this === window.localStorage &&
       !isApplyingRemote &&
       dbRef &&
-      key !== "ws_last_reset_date" &&
-      key !== "ws_just_reset_flag"
+      key !== "ws_current_character"
     ) {
       updateSyncBadge("🔄 送信中...", "#2563eb");
       dbRef.child(key).set(String(value)).then(() => {
@@ -1713,5 +1727,3 @@ function initCloudSync() {
 document.addEventListener("DOMContentLoaded", () => {
   setTimeout(initCloudSync, 100);
 });
-```[cite: 1]
-
