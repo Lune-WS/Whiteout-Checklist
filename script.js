@@ -1060,6 +1060,10 @@ function selectNensoEvent(selectedTime) {
     goToPresetStep2("🌋 燃霜鉱区", 1, `エントリー: ${selectedTime} (${currentCharacter})`, null, 9);
 }
 
+function selectSoryuSet() {
+    goToPresetStep2("🐉 霜竜イベント（4項目セット一括追加）", 7, "エントリー(火曜迄)・旅程(今期/デイリー)・争覇予想(水曜〜)・竜族の商人", "soryu", 9);
+}
+
 function confirmAddPreset() {
     if (!pendingPresetData) return;
 
@@ -1146,6 +1150,26 @@ function confirmAddPreset() {
                 isPinned: false
             });
         });
+    } else if (pendingPresetData.setType === "soryu") {
+        const soryuItems = [
+            { title: "🐉 霜竜: 同盟エントリー", memo: "月曜〜火曜まで" },
+            { title: "📜 霜竜: 霜風の旅程（今期・デイリー）", memo: "竜鱗水晶・竜息の印回収" },
+            { title: "🎯 霜竜: 争覇予想", memo: "水曜頃から（竜息の印で予想・交換）" },
+            { title: "🛒 霜竜: 竜族の商人", memo: "交換忘れ注意" }
+        ];
+        soryuItems.forEach((item, idx) => {
+            events.push({
+                id: `${nowId}_soryu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                title: item.title,
+                memo: item.memo,
+                startDate: startDate,
+                endDate: endDate,
+                endHour: endHourVal,
+                isPinned: false
+            });
+        });
+
+    
     } else {
         events.push({
             id: `${nowId}_${Math.random().toString(36).slice(2, 6)}`,
