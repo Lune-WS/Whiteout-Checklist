@@ -78,10 +78,14 @@ const DAILY_TASKS = [
     {
         id: "daily_mission",
         label: "🎯 デイリーミッション"
+    },
+
+    {
+        id: "daily_infinite_trial",
+        label: "⚔️ 無限の試練（3回攻撃）"
     }
 
 ];
-
 
 // ==========================================
 // 都市チェック
