@@ -10,6 +10,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Google Fonts Inter -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -56,6 +59,9 @@
         駐屯人数計算機
       </h1>
       <p class="text-xs text-indigo-300/70 font-medium">本部・砦・ギルド要塞の集結・駐屯用最適化計算</p>
+      <div>
+        <span id="syncStatus" class="text-xs font-semibold text-indigo-300">☁️ 同期準備中...</span>
+      </div>
     </header>
 
     <!-- App Card -->
@@ -335,10 +341,25 @@
   </div>
 
   <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKpLYGPDWfUjYiT7FmpH1V8HQmHaSsM7s",
+      authDomain: "whiteoutchecklist.firebaseapp.com",
+      databaseURL: "https://whiteoutchecklist-default-rtdb.firebaseio.com",
+      projectId: "whiteoutchecklist",
+      storageBucket: "whiteoutchecklist.firebasestorage.app",
+      messagingSenderId: "1067323303397",
+      appId: "1:1067323303397:web:73f1c72c6b4439922abb0c"
+    };
+
+    const DB_PATH = "tools/garrison_calc_v1";
+    let dbRef = null;
+    let isApplyingRemote = false;
+
     let currentRoundingUnit = 1000;
     const STORAGE_KEY = 'wos_garrison_calc_v2';
 
     // DOM Elements
+    const syncStatusEl = document.getElementById('syncStatus');
     const capacityInput = document.getElementById('capacity');
     const participantsInput = document.getElementById('participants');
     const participantsCountDisplay = document.getElementById('participantsCountDisplay');
@@ -366,6 +387,24 @@
     const resultTotal = document.getElementById('resultTotal');
     const resultRemaining = document.getElementById('resultRemaining');
 
+    function updateSyncStatus(text, colorClass = 'text-indigo-300') {
+      if (!syncStatusEl) return;
+      syncStatusEl.textContent = text;
+      syncStatusEl.className = `text-xs font-semibold ${colorClass}`;
+    }
+
+    function updateRoughUI(isON) {
+      if (isON) {
+        toggleText.textContent = "ON";
+        toggleText.className = "ml-2 text-xs font-bold text-indigo-400";
+        roundingUnitContainer.classList.remove('opacity-30', 'pointer-events-none');
+      } else {
+        toggleText.textContent = "OFF";
+        toggleText.className = "ml-2 text-xs font-bold text-slate-500";
+        roundingUnitContainer.classList.add('opacity-30', 'pointer-events-none');
+      }
+    }
+
     // Init Event Listeners
     const liveInputs = [capacityInput, participantsInput, leaderTroopsInput, ratioShieldInput, ratioLancerInput, ratioMarksmanInput];
     liveInputs.forEach(input => {
@@ -378,15 +417,7 @@
     });
 
     roughToggle.addEventListener('change', (e) => {
-      if (e.target.checked) {
-        toggleText.textContent = "ON";
-        toggleText.className = "ml-2 text-xs font-bold text-indigo-400";
-        roundingUnitContainer.classList.remove('opacity-30', 'pointer-events-none');
-      } else {
-        toggleText.textContent = "OFF";
-        toggleText.className = "ml-2 text-xs font-bold text-slate-500";
-        roundingUnitContainer.classList.add('opacity-30', 'pointer-events-none');
-      }
+      updateRoughUI(e.target.checked);
       calculate();
     });
 
@@ -429,9 +460,11 @@
       ratioMarksmanInput.value = '';
       participantsInput.value = 7;
       leaderToggle.checked = false;
+      roughToggle.checked = true;
+      updateRoughUI(true);
       toggleLeaderUI(false);
+      setRoundingUnit(1000, false);
       calculate();
-      saveState();
     }
 
     function setCapacity(val) {
@@ -460,7 +493,7 @@
       calculate();
     }
 
-    function setRoundingUnit(unit) {
+    function setRoundingUnit(unit, shouldCalculate = true) {
       currentRoundingUnit = unit;
       [100, 1000, 10000].forEach(u => {
         const btn = document.getElementById(`unit${u}`);
@@ -470,7 +503,9 @@
           btn.className = "py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-slate-400 hover:text-white transition-all text-center";
         }
       });
-      calculate();
+      if (shouldCalculate) {
+        calculate();
+      }
     }
 
     // Core Calculation Logic
@@ -549,11 +584,22 @@
         `弓: ${marksman}\n` +
         `余り: ${remaining}`;
 
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          showToast("結果をコピーしました！");
+        }).catch(() => {
+          fallbackCopy(textToCopy);
+        });
+      } else {
+        fallbackCopy(textToCopy);
+      }
+    }
+
+    function fallbackCopy(textToCopy) {
       const tempTextArea = document.createElement("textarea");
       tempTextArea.value = textToCopy;
       document.body.appendChild(tempTextArea);
       tempTextArea.select();
-      
       try {
         document.execCommand('copy');
         showToast("結果をコピーしました！");
@@ -578,8 +624,8 @@
       }, 2500);
     }
 
-    function saveState() {
-      const state = {
+    function getCurrentState() {
+      return {
         capacity: capacityInput.value,
         participants: participantsInput.value,
         leaderTroops: leaderTroopsInput.value,
@@ -588,9 +634,45 @@
         ratioLancer: ratioLancerInput.value,
         ratioMarksman: ratioMarksmanInput.value,
         roughToggle: roughToggle.checked,
-        roundingUnit: currentRoundingUnit
+        roundingUnit: currentRoundingUnit,
+        updatedAt: Date.now()
       };
+    }
+
+    function applyStateToUI(state) {
+      if (!state || typeof state !== 'object') return;
+      if (state.capacity !== undefined) capacityInput.value = state.capacity;
+      if (state.participants !== undefined) participantsInput.value = state.participants;
+      if (state.leaderTroops !== undefined) leaderTroopsInput.value = state.leaderTroops;
+      if (state.leaderToggle !== undefined) {
+        leaderToggle.checked = Boolean(state.leaderToggle);
+        toggleLeaderUI(leaderToggle.checked);
+      }
+      if (state.ratioShield !== undefined) ratioShieldInput.value = state.ratioShield;
+      if (state.ratioLancer !== undefined) ratioLancerInput.value = state.ratioLancer;
+      if (state.ratioMarksman !== undefined) ratioMarksmanInput.value = state.ratioMarksman;
+      if (state.roughToggle !== undefined) {
+        roughToggle.checked = Boolean(state.roughToggle);
+        updateRoughUI(roughToggle.checked);
+      }
+      if (state.roundingUnit !== undefined) {
+        setRoundingUnit(Number(state.roundingUnit), false);
+      }
+    }
+
+    function saveState() {
+      const state = getCurrentState();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+      if (!isApplyingRemote && dbRef) {
+        updateSyncStatus("🔄 送信中...", "text-sky-300");
+        dbRef.set(state).then(() => {
+          updateSyncStatus("☁️ 同期済み", "text-emerald-400");
+        }).catch((err) => {
+          console.error("Firebase送信エラー:", err);
+          updateSyncStatus("⚠️ 送信失敗", "text-rose-400");
+        });
+      }
     }
 
     function loadState() {
@@ -598,26 +680,52 @@
       if (!saved) return;
       try {
         const state = JSON.parse(saved);
-        if (state.capacity !== undefined) capacityInput.value = state.capacity;
-        if (state.participants !== undefined) participantsInput.value = state.participants;
-        if (state.leaderTroops !== undefined) leaderTroopsInput.value = state.leaderTroops;
-        if (state.leaderToggle !== undefined) {
-          leaderToggle.checked = state.leaderToggle;
-          toggleLeaderUI(state.leaderToggle);
-        }
-        if (state.ratioShield !== undefined) ratioShieldInput.value = state.ratioShield;
-        if (state.ratioLancer !== undefined) ratioLancerInput.value = state.ratioLancer;
-        if (state.ratioMarksman !== undefined) ratioMarksmanInput.value = state.ratioMarksman;
-        if (state.roughToggle !== undefined) roughToggle.checked = state.roughToggle;
-        if (state.roundingUnit !== undefined) setRoundingUnit(state.roundingUnit);
+        applyStateToUI(state);
       } catch (e) {
         console.error(e);
       }
     }
 
+    function initFirebaseSync() {
+      if (typeof firebase === 'undefined') {
+        updateSyncStatus("⚠️ オフライン表示中", "text-amber-400");
+        return;
+      }
+
+      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+      const db = firebase.database(app);
+      dbRef = db.ref(DB_PATH);
+
+      dbRef.on('value', (snapshot) => {
+        const remoteState = snapshot.val();
+        if (!remoteState || typeof remoteState !== 'object') {
+          if (localStorage.getItem(STORAGE_KEY)) {
+            saveState();
+          } else {
+            updateSyncStatus("☁️ 同期待機中", "text-indigo-300");
+          }
+          return;
+        }
+
+        isApplyingRemote = true;
+        try {
+          applyStateToUI(remoteState);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteState));
+          calculate();
+        } finally {
+          isApplyingRemote = false;
+        }
+        updateSyncStatus("☁️ 同期済み", "text-emerald-400");
+      }, (err) => {
+        console.error("Firebase読み込みエラー:", err);
+        updateSyncStatus("⚠️ 同期エラー", "text-rose-400");
+      });
+    }
+
     window.onload = function() {
       loadState();
       calculate();
+      initFirebaseSync();
     };
   </script>
 </body>
