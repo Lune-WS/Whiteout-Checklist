@@ -461,6 +461,46 @@
       color: #ffffff;
       font-weight: bold;
     }
+    .extra-guest-box {
+      margin-top: 10px;
+      padding: 9px 10px;
+      background: #faf5ff;
+      border: 1px dashed #c084fc;
+      border-radius: 8px;
+    }
+    .extra-guest-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .extra-guest-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .guest-tag {
+      background: #f3e8ff;
+      border: 1px solid #a855f7;
+      color: #581c87;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: bold;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .guest-tag button {
+      border: none;
+      background: none;
+      color: #991b1b;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.85rem;
+    }
     .dist-row {
       display: flex;
       justify-content: space-between;
@@ -727,14 +767,28 @@
 
         <div class="card">
           <div class="card-header">
-            <h2>② 今回の砦・要塞戦 参加者をタップ</h2>
+            <h2>② 今回の砦・要塞戦 参加者をタップ（基本：自同盟のみ）</h2>
             <button class="btn btn-sub" onclick="setAllParticipants(0)">選択を全解除</button>
           </div>
           <p style="font-size:0.76rem; color:var(--sub); margin:0 0 8px 0;">
             タップで切り替え：<strong>1回タップ＝「✓ 参加（緑）」</strong> ／ <strong>2回タップ＝「★ 複数回参加（濃緑）」</strong> ／ 3回タップ＝解除<br>
-            重み目安：<strong>参加メイン・不参加箱主(100) ＞ 不参加メイン高出席・参加サブ1(50) ＞ 不参加メイン低出席・参加サブ2(30) ＞ 不参加サブ(余りのみ)</strong>
+            重み目安：<strong>参加メイン・不参加箱主(100) ＞ 不参加メイン高出席(50) ＞ 不参加メイン低出席(30)</strong>
           </p>
           <div class="part-toggle-grid" id="participantToggleList"></div>
+
+          <div class="extra-guest-box">
+            <div style="font-size:0.78rem; font-weight:bold; color:#6b21a8; margin-bottom:6px;">
+              ＋ サブ同盟・他同盟移動中から今回だけ渡す人を個別追加（任意）：
+            </div>
+            <div class="extra-guest-row">
+              <select id="extraRewardMemberSelect" style="flex:1; min-width:180px; padding:6px 8px; font-size:0.82rem;">
+                <option value="">追加したいメンバーを選択...</option>
+              </select>
+              <button type="button" class="btn btn-sub" style="background:#7e22ce; color:#fff;" onclick="addExtraRewardMember()">＋今回だけ追加</button>
+              <button type="button" class="btn btn-sub" id="clearExtraGuestsBtn" style="display:none;" onclick="clearExtraRewardMembers()">個別追加を全解除</button>
+            </div>
+            <div class="extra-guest-tags" id="extraRewardMemberTags"></div>
+          </div>
 
           <button class="btn btn-primary" style="width:100%; margin-top:12px; padding:11px;" onclick="calculateDistribution()">
             ✨ 優先度・出席率・複数参加で一発自動振り分け！
@@ -864,11 +918,16 @@
       </div>
 
       <div class="card">
-        <h2 style="margin-bottom: 8px;">データ保存・復元（JSON）</h2>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-sub" onclick="exportJson()">JSON書き出し（コピー）</button>
-          <button class="btn btn-sub" onclick="importJson()">JSON読み込み</button>
+        <div class="card-header">
+          <h2>データ保存・復元（ファイル一発）</h2>
+          <span style="font-size:0.74rem; color:var(--sub);">※ブラウザ内にも自動保存中</span>
         </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="downloadBackupFile()">💾 バックアップ保存 (.json)</button>
+          <button class="btn btn-sub" onclick="document.getElementById('importFileInput').click()">📂 ファイルから復元</button>
+          <button class="btn btn-sub" onclick="exportJson()">📋 テキストコピー</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" onchange="importJsonFile(event)" />
       </div>
     </div>
 
@@ -921,7 +980,7 @@
 
   <script>
     const STORAGE_KEY = "wos_r4_manager_3241_v5";
-    const PREV_KEYS = ["wos_r4_manager_3241_v4", "wos_r4_manager_3241_v3"];
+    const PREV_KEYS = ["wos_r4_manager_3241_v6", "wos_r4_manager_3241_v4", "wos_r4_manager_3241_v3"];
 
     const RANK_ORDER = { R5: 1, R4: 2, R3: 3, R2: 4, R1: 5, "": 6 };
     const ALLIANCE_ORDER = { main: 1, sub: 2, away: 3 };
@@ -1002,6 +1061,7 @@
               });
             });
             if (!parsed.externalByServer) parsed.externalByServer = {};
+            if (!parsed.extraRewardUidsByServer) parsed.extraRewardUidsByServer = {};
             return parsed;
           }
         } catch {}
@@ -1016,7 +1076,8 @@
         canyonByServer: { "3241": createEmptyCanyon() },
         rewardPoolsByServer: {
           "3241": [{ id: "p1", name: "統率者の宝箱（砦）", total: 40, cap: 1, isBuff: false }]
-        }
+        },
+        extraRewardUidsByServer: { "3241": [] }
       };
     }
 
@@ -1085,6 +1146,22 @@
       });
     }
 
+    function getExtraRewardUids() {
+      if (!state.extraRewardUidsByServer) state.extraRewardUidsByServer = {};
+      if (!Array.isArray(state.extraRewardUidsByServer[state.currentServer])) {
+        state.extraRewardUidsByServer[state.currentServer] = [];
+      }
+      return state.extraRewardUidsByServer[state.currentServer];
+    }
+
+    function getRewardTargetMembers() {
+      const extraSet = new Set(getExtraRewardUids());
+      return getSortedMembers().filter(m => {
+        const ally = m.allianceGroup || "main";
+        return ally === "main" || extraSet.has(m.uid);
+      });
+    }
+
     function getSortedExternalMembers() {
       return [...getExternalMembers()].sort((a, b) => {
         const ra = EXT_REL_ORDER[a.relation || "other"] || 5;
@@ -1145,6 +1222,7 @@
         state.foundryByServer[trimmed] = createEmptyFoundry();
         state.canyonByServer[trimmed] = createEmptyCanyon();
         state.rewardPoolsByServer[trimmed] = [];
+        state.extraRewardUidsByServer[trimmed] = [];
       }
       selectServer(trimmed);
     }
@@ -1160,6 +1238,7 @@
         delete state.foundryByServer[target];
         delete state.canyonByServer[target];
         delete state.rewardPoolsByServer[target];
+        delete state.extraRewardUidsByServer[target];
         state.currentServer = state.servers[0];
         save();
         renderAll();
@@ -1487,7 +1566,6 @@
     /* ==================== タブ3-A：要塞・砦報酬 一発自動分配 ==================== */
     function addRewardPool(name, total, cap, isBuff) {
       const pools = getRewardPools();
-      // 同名（かつ「その他報酬」以外）ならその枠の総数と上限を合算（要塞箱と砦箱は名前が違うため別枠になる）
       const existing = name !== "その他報酬" ? pools.find(p => p.name === name) : null;
       if (existing) {
         existing.total += total;
@@ -1530,20 +1608,62 @@
       renderRewardCalculator();
     }
 
+    function addExtraRewardMember() {
+      const sel = document.getElementById("extraRewardMemberSelect");
+      const uid = sel ? sel.value : "";
+      if (!uid) { showToast("追加するメンバーを選んでください"); return; }
+      const list = getExtraRewardUids();
+      if (!list.includes(uid)) {
+        list.push(uid);
+        save();
+        renderRewardCalculator();
+        const m = getMembers().find(item => item.uid === uid);
+        if (m) showToast(`${cleanPlayerName(m.name)} を今回の配分対象に追加しました`);
+      }
+    }
+
+    function removeExtraRewardMember(uid) {
+      state.extraRewardUidsByServer[state.currentServer] = getExtraRewardUids().filter(id => id !== uid);
+      const m = getMembers().find(item => item.uid === uid);
+      if (m) {
+        m.fortJoinLevel = 0;
+        m.fortJoined = false;
+      }
+      save();
+      renderRewardCalculator();
+    }
+
+    function clearExtraRewardMembers() {
+      const extraSet = new Set(getExtraRewardUids());
+      getMembers().forEach(m => {
+        if (extraSet.has(m.uid)) {
+          m.fortJoinLevel = 0;
+          m.fortJoined = false;
+        }
+      });
+      state.extraRewardUidsByServer[state.currentServer] = [];
+      save();
+      renderRewardCalculator();
+      showToast("個別追加メンバーを解除しました");
+    }
+
     function cycleParticipantLevel(uid) {
       const m = getMembers().find(item => item.uid === uid);
       if (!m) return;
       const cur = getJoinLevel(m);
-      m.fortJoinLevel = (cur + 1) % 3; // 0 -> 1(参加) -> 2(複数参加) -> 0
+      m.fortJoinLevel = (cur + 1) % 3;
       m.fortJoined = m.fortJoinLevel > 0;
       save();
       renderRewardCalculator();
     }
 
     function setAllParticipants(level) {
+      const targetSet = new Set(getRewardTargetMembers().map(m => m.uid));
       getMembers().forEach(m => {
-        m.fortJoinLevel = level;
-        m.fortJoined = level > 0;
+        if (targetSet.has(m.uid) || level === 0) {
+          m.fortJoinLevel = level;
+          m.fortJoined = level > 0;
+        }
       });
       save();
       renderRewardCalculator();
@@ -1569,12 +1689,11 @@
 
     function calculateDistribution() {
       const pools = getRewardPools();
-      const members = getSortedMembers();
+      const members = getRewardTargetMembers();
 
       if (pools.length === 0) { showToast("配布する要塞・砦報酬を1つ以上追加してください"); return; }
-      if (members.length === 0) { showToast("名簿にメンバーが登録されていません"); return; }
+      if (members.length === 0) { showToast("メイン同盟のメンバーが登録されていません"); return; }
 
-      // 今回の全報酬を通算して「すでに別枠をもらった人」を後回しにするためのトラッカー
       const totalItemsReceivedThisRun = {};
       members.forEach(m => totalItemsReceivedThisRun[m.uid] = 0);
 
@@ -1586,39 +1705,38 @@
         const candidates = members.map(m => {
           const acct = m.acctType || "main";
           const allianceGroup = m.allianceGroup || "main";
-          const joinLevel = getJoinLevel(m); // 0:不参加, 1:参加, 2:複数参加
+          const joinLevel = getJoinLevel(m);
           const joined = joinLevel > 0;
           const rallyLead = !!m.isRallyLead;
           const stat = calcMemberRate(m);
           const highAtt = stat.held > 0 && stat.rate >= 50;
           const pastRewards = m.rewardReceivedCount || 0;
 
-          // 優先グループ（tier）と基本重み（100 / 50 / 30 / 余り）
           let tier = 5;
           let baseRatio = 0;
 
           if (acct === "main") {
             if (joined || rallyLead) {
-              tier = 1; // 参加メイン + 不参加箱主
+              tier = 1;
               baseRatio = 100;
             } else if (highAtt) {
-              tier = 2; // 不参加メイン（高出席率）
+              tier = 2;
               baseRatio = 50;
             } else {
-              tier = 3; // 不参加メイン（低出席率）
+              tier = 3;
               baseRatio = 30;
             }
           } else if (acct === "sub1") {
             if (joined) {
-              tier = isBuffPool ? 4 : 2; // バフ以外は不参加メイン高出席(50)と同等
+              tier = isBuffPool ? 4 : 2;
               baseRatio = isBuffPool ? 10 : 50;
             } else {
               tier = 5;
               baseRatio = 5;
             }
-          } else { // sub2
+          } else {
             if (joined) {
-              tier = isBuffPool ? 4 : 3; // バフ以外は不参加メイン低出席(30)と同等
+              tier = isBuffPool ? 4 : 3;
               baseRatio = isBuffPool ? 5 : 30;
             } else {
               tier = 5;
@@ -1643,7 +1761,6 @@
           };
         });
 
-        // グループ内の並び順：箱主 ＞ 複数参加 ＞ 普段の出席数多い順 ＞ 累計受取少ない順
         const sortWithinTier = (a, b) => {
           if (a.isRallyLead !== b.isRallyLead) return a.isRallyLead ? -1 : 1;
           if (a.joinLevel !== b.joinLevel) return b.joinLevel - a.joinLevel;
@@ -1651,12 +1768,10 @@
           return a.pastRewards - b.pastRewards;
         };
 
-        // ステップ1：まずは「最低1個みんなに配る」（優先グループ順・未受取者優先）
         const activeTiers = isBuffPool ? [1, 2, 3] : [1, 2, 3, 4];
         for (const t of activeTiers) {
           if (remaining <= 0) break;
           const group = candidates.filter(c => c.tier === t).sort((a, b) => {
-            // 今回の分配でまだ何ももらっていない人を最優先
             const gotA = totalItemsReceivedThisRun[a.uid] || 0;
             const gotB = totalItemsReceivedThisRun[b.uid] || 0;
             if (gotA !== gotB) return gotA - gotB;
@@ -1672,16 +1787,13 @@
           }
         }
 
-        // ステップ2：残りを 100 : 50 : 30 の比率目安で配分（端数は優先順）
         if (remaining > 0) {
           const eligible = candidates.filter(c => c.count < cap && (isBuffPool ? c.acctType === "main" : c.tier <= 4));
           const ratioSum = eligible.reduce((s, c) => s + c.baseRatio, 0);
 
           if (ratioSum > 0) {
-            // まず比率に応じた追加分を配分
-            const initialRem = remaining;
             eligible.forEach(c => {
-              const targetTotal = Math.min(cap, Math.round(( (pool.total) * c.baseRatio ) / (candidates.filter(x => x.baseRatio > 0).reduce((s, x) => s + x.baseRatio, 0) || 1)));
+              const targetTotal = Math.min(cap, Math.round((pool.total * c.baseRatio) / (candidates.filter(x => x.baseRatio > 0).reduce((s, x) => s + x.baseRatio, 0) || 1)));
               const add = Math.max(0, Math.min(cap - c.count, targetTotal - c.count, remaining));
               if (add > 0) {
                 c.count += add;
@@ -1691,7 +1803,6 @@
             });
           }
 
-          // それでも余っていれば、優先グループ順（1 -> 2 -> 3 -> 4 -> 5）に上限まで1個ずつ配り切る
           const allTiers = [1, 2, 3, 4, 5];
           let safety = 0;
           while (remaining > 0 && safety < 5000) {
@@ -1712,7 +1823,6 @@
           }
         }
 
-        // 表示順：配布個数が多い順 ＞ 優先グループ順
         candidates.sort((a, b) => (b.count > 0 ? 1 : 0) - (a.count > 0 ? 1 : 0) || a.tier - b.tier || b.count - a.count || sortWithinTier(a, b));
 
         return {
@@ -1787,8 +1897,9 @@
 
     function commitRewardHistory() {
       if (!currentDistResults.length) return;
+      const targetSet = new Set(getRewardTargetMembers().map(m => m.uid));
       const members = getMembers();
-      const joinedCount = members.filter(m => getJoinLevel(m) > 0).length;
+      const joinedCount = members.filter(m => targetSet.has(m.uid) && getJoinLevel(m) > 0).length;
       const confirmMsg = joinedCount > 0
         ? `今回の振り分け結果を「累計受取履歴」に記録し、同時に選択中の参加者 ${joinedCount}名の「砦戦」出席回数（＋開催数1）も＋1しますか？`
         : "今回の振り分け結果を各メンバーの「累計受取履歴」に加算して記録しますか？（※②で参加者が未選択のため砦戦出席数は増えません）";
@@ -1807,7 +1918,7 @@
 
       members.forEach(m => {
         if (receivedMap[m.uid]) m.rewardReceivedCount = (m.rewardReceivedCount || 0) + receivedMap[m.uid];
-        if (getJoinLevel(m) > 0) {
+        if (targetSet.has(m.uid) && getJoinLevel(m) > 0) {
           if (!m.events) m.events = createEmptyEventCounts();
           m.events.fort = (m.events.fort || 0) + 1;
           m.fortJoinLevel = 0;
@@ -1830,7 +1941,7 @@
           lines.push("対象なし");
         } else {
           winners.forEach(w => {
-            const awayNote = w.allianceGroup === "away" ? "（移動中）" : "";
+            const awayNote = w.allianceGroup === "away" ? "（移動中）" : w.allianceGroup === "sub" ? "（サブ同盟）" : "";
             lines.push(`・${cleanPlayerName(w.name)}${awayNote}：${w.count}個`);
           });
         }
@@ -1867,12 +1978,16 @@
         `).join("");
       }
 
-      const members = getSortedMembers();
+      const allSorted = getSortedMembers();
+      const extraUids = getExtraRewardUids();
+      const extraSet = new Set(extraUids);
+      const targetMembers = getRewardTargetMembers();
+
       const partEl = document.getElementById("participantToggleList");
-      if (members.length === 0) {
-        partEl.innerHTML = `<span style="font-size:0.8rem; color:var(--sub);">名簿にメンバーが登録されていません</span>`;
+      if (targetMembers.length === 0) {
+        partEl.innerHTML = `<span style="font-size:0.8rem; color:var(--sub);">メイン同盟のメンバーが登録されていません</span>`;
       } else {
-        partEl.innerHTML = members.map(m => {
+        partEl.innerHTML = targetMembers.map(m => {
           const lvl = getJoinLevel(m);
           const cls = lvl === 2 ? "joined-2" : lvl === 1 ? "joined-1" : "";
           const prefix = lvl === 2 ? "★複数 " : lvl === 1 ? "✓ " : "";
@@ -1881,6 +1996,31 @@
           return `<span class="part-chip ${cls}" onclick="cycleParticipantLevel('${m.uid}')">
             ${prefix}${escapeHtml(cleanPlayerName(m.name))} (${acct}${m.isRallyLead ? "★箱主" : ""}${ally})
           </span>`;
+        }).join("");
+      }
+
+      // 個別追加用プルダウン（サブ同盟・他同盟移動中で未追加の人のみ表示）
+      const nonMainCandidates = allSorted.filter(m => (m.allianceGroup || "main") !== "main" && !extraSet.has(m.uid));
+      const selectEl = document.getElementById("extraRewardMemberSelect");
+      if (selectEl) {
+        selectEl.innerHTML = `<option value="">${nonMainCandidates.length ? "サブ・移動中から1人ずつ選択..." : "追加可能なサブ・移動中メンバーなし"}</option>` +
+          nonMainCandidates.map(m => {
+            const allyLabel = ALLIANCE_LABELS[m.allianceGroup] || "";
+            const acctLabel = ACCT_LABELS[m.acctType || "main"];
+            const notePart = m.note ? ` / ${m.note}` : "";
+            return `<option value="${m.uid}">[${allyLabel}] ${escapeHtml(cleanPlayerName(m.name))} (${acctLabel}${notePart})</option>`;
+          }).join("");
+      }
+
+      const tagsEl = document.getElementById("extraRewardMemberTags");
+      const clearGuestsBtn = document.getElementById("clearExtraGuestsBtn");
+      const addedGuests = allSorted.filter(m => extraSet.has(m.uid));
+      if (clearGuestsBtn) clearGuestsBtn.style.display = addedGuests.length > 0 ? "inline-block" : "none";
+      if (tagsEl) {
+        tagsEl.innerHTML = addedGuests.map(m => {
+          const allyLabel = ALLIANCE_LABELS[m.allianceGroup] || "";
+          const acctLabel = ACCT_LABELS[m.acctType || "main"];
+          return `<span class="guest-tag">[${allyLabel}] ${escapeHtml(cleanPlayerName(m.name))} (${acctLabel})<button onclick="removeExtraRewardMember('${m.uid}')" title="対象から外す">×</button></span>`;
         }).join("");
       }
     }
@@ -2202,29 +2342,57 @@
       if (!m) return;
       if (confirm(`「${cleanPlayerName(m.name)}」を名簿から削除しますか？`)) {
         state.membersByServer[state.currentServer] = list.filter(item => item.uid !== uid);
+        if (state.extraRewardUidsByServer && Array.isArray(state.extraRewardUidsByServer[state.currentServer])) {
+          state.extraRewardUidsByServer[state.currentServer] = state.extraRewardUidsByServer[state.currentServer].filter(id => id !== uid);
+        }
         checkedAttUids.delete(uid);
         save();
         renderAll();
       }
     }
 
-    function exportJson() { copyText(JSON.stringify(state, null, 2), "全データをJSON形式でコピーしました"); }
-
-    function importJson() {
-      const raw = prompt("読み込むJSONデータを貼り付けてください：");
-      if (!raw) return;
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.servers) && parsed.membersByServer) {
-          if (!parsed.externalByServer) parsed.externalByServer = {};
-          state = parsed;
-          checkedAttUids.clear();
-          save();
-          renderAll();
-          showToast("データを読み込みました");
-        } else { alert("JSONの形式が正しくありません"); }
-      } catch { alert("JSONの読み込みに失敗しました"); }
+    function downloadBackupFile() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `wos_r4_backup_${state.currentServer}_${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("バックアップファイルを保存しました！");
     }
+
+    function importJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          if (parsed && Array.isArray(parsed.servers) && parsed.membersByServer) {
+            if (!parsed.externalByServer) parsed.externalByServer = {};
+            if (!parsed.extraRewardUidsByServer) parsed.extraRewardUidsByServer = {};
+            state = parsed;
+            checkedAttUids.clear();
+            save();
+            renderAll();
+            showToast("ファイルからデータを復元しました！");
+          } else {
+            alert("JSONファイルの形式が正しくありません");
+          }
+        } catch {
+          alert("ファイルの読み込みに失敗しました");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportJson() { copyText(JSON.stringify(state, null, 2), "全データをJSON形式でコピーしました"); }
 
     function renderRoster() {
       document.getElementById("formTitle").textContent = `メンバー追加（#${state.currentServer}）`;
