@@ -61,6 +61,34 @@
       user-select: text;
       -webkit-user-select: text;
     }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+    }
+    .sync-badge.ok {
+      background: rgba(22, 101, 52, 0.45);
+      color: #86efac;
+      border-color: rgba(74, 222, 128, 0.55);
+    }
+    .sync-badge.syncing {
+      background: rgba(146, 64, 14, 0.45);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    .sync-badge.err {
+      background: rgba(153, 27, 27, 0.5);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.6);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -74,19 +102,28 @@
   <!-- 上部ツールバー -->
   <header class="sticky top-0 z-30 bg-[#12161f]/95 border-b border-[#2a6ea6]/60 px-2 sm:px-4 py-2 shadow-lg">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      
-      <!-- 左側：セット切替・追加/削除・行追加・リセット -->
+
+      <!-- 左側：キャラ切替・編成セット切替・行追加・リセット -->
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
         <div class="flex items-center gap-1.5 mr-1">
           <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#2574b5] text-white font-black text-sm shadow">❄</span>
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-sky-100 hidden md:block">ホワサバ編成</h1>
+          <span id="syncBadge" class="sync-badge">⏳ 接続準備中</span>
         </div>
 
+        <!-- キャラ基本情報オーナー切替（Lune / Chocolat / 共通） -->
+        <div class="flex items-center rounded-lg overflow-hidden border border-sky-400/70 bg-[#1a202c]" title="基本情報（出征人数・兵数・世代上限）を持つキャラクターを選択">
+          <button type="button" data-char-owner="LUNE" class="char-owner-btn px-2.5 py-1.5 text-xs font-extrabold transition bg-[#2574b5] text-white">🌙 Lune</button>
+          <button type="button" data-char-owner="CHOCOLAT" class="char-owner-btn px-2.5 py-1.5 text-xs font-extrabold transition bg-[#1e293b] text-slate-300 hover:text-white border-l border-[#2a6ea6]">🍫 Chocolat</button>
+          <button type="button" data-char-owner="ALL" class="char-owner-btn px-2 py-1.5 text-xs font-bold transition bg-[#1e293b] text-slate-300 hover:text-white border-l border-[#2a6ea6]">🌐 共通</button>
+        </div>
+
+        <!-- 用途別編成セット（熊・兵器・クレジョイ等） -->
         <div class="flex items-center rounded-lg overflow-hidden border border-[#2a6ea6] bg-[#1a202c]">
           <select id="presetSelect" class="bg-[#1a202c] text-white text-xs sm:text-sm font-bold px-2.5 py-1.5 focus:outline-none cursor-pointer"></select>
-          <button id="editPresetNameBtn" title="セット名を編集" class="bg-[#2574b5] hover:bg-[#3b82f6] text-white px-2 py-1.5 transition flex items-center justify-center">✏️</button>
-          <button id="addPresetBtn" title="新しい編成セットを追加（キャラ別など）" class="bg-emerald-700/90 hover:bg-emerald-600 text-white border-l border-[#2a6ea6] px-2 py-1.5 text-xs font-bold transition">＋セット</button>
-          <button id="deletePresetBtn" title="現在のセットを削除" class="bg-[#1e293b] hover:bg-rose-700/80 text-slate-300 hover:text-white border-l border-[#2a6ea6] px-2 py-1.5 text-xs font-bold transition">🗑️</button>
+          <button id="editPresetNameBtn" title="編成セット名を編集" class="bg-[#2574b5] hover:bg-[#3b82f6] text-white px-2 py-1.5 transition flex items-center justify-center">✏️</button>
+          <button id="addPresetBtn" title="新しい編成セットを追加（熊・兵器・クレジョイ等）" class="bg-emerald-700/90 hover:bg-emerald-600 text-white border-l border-[#2a6ea6] px-2 py-1.5 text-xs font-bold transition">＋編成</button>
+          <button id="deletePresetBtn" title="現在の編成セットを削除" class="bg-[#1e293b] hover:bg-rose-700/80 text-slate-300 hover:text-white border-l border-[#2a6ea6] px-2 py-1.5 text-xs font-bold transition">🗑️</button>
         </div>
 
         <button id="addSquadBtn" class="flex items-center gap-1 bg-[#1e293b] hover:bg-[#2574b5] text-sky-200 hover:text-white border border-[#2a6ea6] rounded-lg px-2.5 py-1.5 text-xs font-bold transition">
@@ -102,7 +139,7 @@
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
         <label class="flex items-center gap-1.5 bg-[#1a202c] border border-[#2a6ea6]/80 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold text-slate-200 hover:border-sky-400 transition">
           <input type="checkbox" id="allowDuplicateToggle" class="accent-[#2574b5]" />
-          <span>重複許可</span>
+          <span>他部隊と重複可</span>
         </label>
 
         <button id="copyTextBtn" class="flex items-center gap-1 bg-[#1e293b] hover:bg-[#2574b5] text-sky-200 hover:text-white border border-[#2a6ea6] rounded-lg px-2.5 py-1.5 text-xs font-bold transition">
@@ -127,8 +164,8 @@
           </button>
         </div>
 
-        <button id="restoreHeroesBtn" title="削除した初期英雄をリストに復元" class="hidden items-center gap-1 bg-[#1e293b] hover:bg-emerald-700/80 text-emerald-300 hover:text-white border border-emerald-600/60 rounded-lg px-2.5 py-1.5 text-xs font-bold transition">
-          <span>🔄</span><span class="hidden md:inline">初期英雄復元</span>
+        <button id="restoreHeroesBtn" title="削除・非表示にした英雄をリストに復元" class="hidden items-center gap-1 bg-[#1e293b] hover:bg-emerald-700/80 text-emerald-300 hover:text-white border border-emerald-600/60 rounded-lg px-2.5 py-1.5 text-xs font-bold transition">
+          <span>🔄</span><span id="restoreHeroesLabel" class="hidden md:inline">英雄復元</span>
         </button>
       </div>
     </div>
@@ -140,8 +177,8 @@
     <!-- 操作ガイドバー -->
     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-400 bg-[#161b26] border border-[#2a6ea6]/40 rounded-lg px-3 py-1.5">
       <div>
-        <span class="text-sky-400 font-bold">💡 操作:</span>
-        <span>セットごとに上限・バフ・兵数を個別保存できます。各部隊は「%割合」と「人 人数指定」を切替可能です。</span>
+        <span class="text-sky-400 font-bold">💡 ルール:</span>
+        <span>1部隊につき「盾・槍・弓」の英雄は各1体ずつ配置できます。出征人数・手持ち兵数・世代上限・非表示キャラは選択中のキャラ基本情報に保存されます。</span>
       </div>
       <div id="activeSlotIndicator" class="text-sky-300 font-bold hidden sm:block">選択中: なし</div>
     </div>
@@ -150,14 +187,14 @@
       <!-- ① 左側（スマホでは上）：メイン編成エリア -->
       <section id="captureArea" class="w-full lg:w-[54%] xl:w-[52%] shrink-0 bg-[#12161f] rounded-xl p-1 sm:p-2">
         <div class="flex items-center justify-between mb-1.5 px-1">
-          <div class="flex items-center gap-2">
-            <span id="captureTitle" class="text-xs font-bold text-sky-300 tracking-wide">セット1</span>
-            <span class="text-[10px] text-slate-400 bg-[#1a202c] border border-[#2a6ea6]/50 px-1.5 py-0.5 rounded">セット個別設定</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="captureTitle" class="text-xs font-bold text-sky-300 tracking-wide">熊狩り</span>
+            <span id="captureOwnerBadge" class="text-[10px] font-bold text-amber-200 bg-sky-950/80 border border-sky-400/50 px-2 py-0.5 rounded">🌙 Lune 基本情報連動</span>
           </div>
-          <span class="text-[10px] text-slate-500">Whiteout Survival Squad Builder</span>
+          <span class="text-[10px] text-slate-500">盾1・槍1・弓1 / 1部隊</span>
         </div>
 
-        <!-- 出征上限・ペット・ダイヤ・巨熊キラー設定バー（セットごとに個別保存） -->
+        <!-- キャラ基本情報（出征上限・ペット・ダイヤ・巨熊キラー・手持ち兵数） -->
         <div class="bg-[#161b26] border border-[#2a6ea6]/70 rounded-lg p-2 mb-2 flex flex-col gap-2 text-xs">
           <!-- 1段目：基礎出征上限 & 実出征バッジ -->
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -200,7 +237,6 @@
               </select>
             </div>
 
-            <!-- 専門家シリル：巨熊キラー（熊狩出征部隊容量上限アップ） -->
             <div class="flex items-center bg-[#12161f] border border-purple-500/70 rounded overflow-hidden" title="専門家シリル スキル4「巨熊キラー」: 熊狩行動で参加する出征部隊の容量上限が上昇">
               <span class="text-[11px] font-bold text-purple-300 pl-2 pr-1">🐻 巨熊キラー:</span>
               <select id="cyrilSkill4Select" class="bg-[#12161f] text-white text-xs font-bold pr-2 py-1 focus:outline-none cursor-pointer">
@@ -219,7 +255,23 @@
             </div>
           </div>
 
-          <!-- 3段目：手持ち総兵数＆全軍合計・過不足チェッカー -->
+          <!-- 3段目：ワンタップ全部隊一括割合反映バー -->
+          <div class="w-full pt-1.5 border-t border-[#2a6ea6]/40 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-sky-300 font-bold">⚡ 全部隊に一括反映:</span>
+              <button type="button" data-bulk-ratio="50,20,30" class="bulk-ratio-btn px-2 py-0.5 rounded bg-[#1e293b] hover:bg-[#2574b5] border border-[#2a6ea6]/70 text-slate-200 hover:text-white font-bold transition">5:2:3</button>
+              <button type="button" data-bulk-ratio="60,30,10" class="bulk-ratio-btn px-2 py-0.5 rounded bg-[#1e293b] hover:bg-[#2574b5] border border-[#2a6ea6]/70 text-slate-200 hover:text-white font-bold transition">6:3:1</button>
+              <button type="button" data-bulk-ratio="50,10,40" class="bulk-ratio-btn px-2 py-0.5 rounded bg-[#1e293b] hover:bg-[#2574b5] border border-[#2a6ea6]/70 text-slate-200 hover:text-white font-bold transition">5:1:4</button>
+              <button type="button" data-bulk-ratio="10,20,70" class="bulk-ratio-btn px-2 py-0.5 rounded bg-[#1e293b] hover:bg-[#2574b5] border border-[#2a6ea6]/70 text-slate-200 hover:text-white font-bold transition">1:2:7</button>
+              <button type="button" data-bulk-ratio="60,40,0" class="bulk-ratio-btn px-2 py-0.5 rounded bg-[#1e293b] hover:bg-[#2574b5] border border-[#2a6ea6]/70 text-slate-200 hover:text-white font-bold transition">6:4:0</button>
+            </div>
+            <label class="flex items-center gap-1 text-slate-300 cursor-pointer font-semibold" title="オンにすると盾%・槍%を入力した瞬間に弓%を100%残りで自動計算します">
+              <input type="checkbox" id="autoBalanceBowCheck" class="accent-[#2574b5]" checked />
+              <span>弓%を自動計算</span>
+            </label>
+          </div>
+
+          <!-- 4段目：手持ち総兵数＆全軍合計・過不足チェッカー -->
           <div class="w-full pt-1.5 border-t border-[#2a6ea6]/40 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-slate-300 font-bold">📦 手持ち総数:</span>
@@ -245,10 +297,19 @@
 
       <!-- ② 右側（スマホでは下）：フィルター＆英雄プールエリア -->
       <div class="w-full lg:flex-1 flex flex-col gap-2.5 lg:sticky lg:top-[56px] lg:max-h-[calc(100vh-72px)]">
-        <!-- フィルター＆世代上限バー -->
-        <section class="bg-[#161b26] border border-[#2a6ea6]/70 rounded-xl p-2.5 shadow-md shrink-0">
+        <!-- キャラ基本情報＆フィルターバー -->
+        <section class="bg-[#161b26] border border-[#2a6ea6]/70 rounded-xl p-2.5 shadow-md shrink-0 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-[#2a6ea6]/40">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-bold text-slate-300">👤 キャラ基本情報:</span>
+              <span id="accountProfileHint" class="text-[11px] font-bold text-sky-300">Lune（G7まで）</span>
+            </div>
+            <button type="button" id="openHiddenHeroesModalBtn" class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#1e293b] hover:bg-amber-700/70 border border-amber-500/50 text-amber-200 transition">
+              👻 消した英雄 (<span id="hiddenHeroesCountLabel">0</span>)
+            </button>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-2">
-            
             <!-- 兵種フィルター -->
             <div class="flex items-center gap-1 flex-wrap">
               <button data-type="ALL" class="filter-type-btn active bg-[#2574b5] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition">全兵種</button>
@@ -304,7 +365,7 @@
         <section class="bg-[#161b26] border border-[#2a6ea6] rounded-xl p-2 sm:p-3 flex-1 min-h-[260px] max-h-[52vh] lg:max-h-none overflow-y-auto shadow-inner">
           <div id="heroPoolGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-2"></div>
           <div id="emptyPoolMsg" class="hidden text-center py-10 text-slate-400 text-sm">
-            条件に一致する英雄が見つかりません。
+            条件に一致する英雄が見つかりません。「消した英雄」から復元することもできます。
           </div>
         </section>
       </div>
@@ -316,7 +377,7 @@
   <div id="renameModal" class="fixed inset-0 z-50 bg-black/75 hidden items-center justify-center p-4">
     <div class="bg-[#1a202c] border border-[#2a6ea6] rounded-xl max-w-sm w-full p-4 shadow-2xl">
       <h3 id="renameModalTitle" class="text-base font-bold text-sky-200 mb-3">名称の編集</h3>
-      <input type="text" id="renameInput" maxlength="20" class="w-full bg-[#12161f] border border-[#2a6ea6] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-sky-400 mb-4" />
+      <input type="text" id="renameInput" maxlength="20" placeholder="例: 熊狩り / 兵器工場 / クレジョイ" class="w-full bg-[#12161f] border border-[#2a6ea6] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-sky-400 mb-4" />
       <div class="flex justify-end gap-2">
         <button id="cancelRenameBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">キャンセル</button>
         <button id="saveRenameBtn" class="px-4 py-1.5 rounded-lg bg-[#2574b5] hover:bg-[#3b82f6] text-xs font-bold text-white">保存</button>
@@ -334,7 +395,7 @@
       <form id="customHeroForm" class="flex flex-col gap-3 text-xs">
         <div>
           <label class="block text-slate-300 font-bold mb-1">英雄名 <span class="text-rose-400">*</span></label>
-          <input type="text" id="customHeroName" required maxlength="14" placeholder="例: ジェシー / 新英雄" class="w-full bg-[#12161f] border border-[#2a6ea6] rounded-lg px-3 py-2 text-white focus:outline-none" />
+          <input type="text" id="customHeroName" required maxlength="14" placeholder="例: 新英雄" class="w-full bg-[#12161f] border border-[#2a6ea6] rounded-lg px-3 py-2 text-white focus:outline-none" />
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -381,11 +442,11 @@
     </div>
   </div>
 
-  <!-- モーダル3：全英雄の個別編集・写真設定・削除モーダル -->
+  <!-- モーダル3：全英雄の個別編集・写真設定・非表示/削除モーダル -->
   <div id="editHeroModal" class="fixed inset-0 z-50 bg-black/75 hidden items-center justify-center p-4">
     <div class="bg-[#1a202c] border border-[#2a6ea6] rounded-xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-bold text-sky-300">✏️ 英雄の編集・写真設定・削除</h3>
+        <h3 class="text-base font-bold text-sky-300">✏️ 英雄の編集・写真設定・非表示</h3>
         <button id="closeEditHeroModalBtn" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
       </div>
 
@@ -440,16 +501,55 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-700">
-          <button type="button" id="deleteSingleHeroBtn" class="px-3 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 font-bold text-white">
-            🗑️ このキャラを削除
-          </button>
+        <div class="bg-[#12161f] border border-[#2a6ea6]/50 rounded-lg p-2.5 flex flex-col gap-1.5">
+          <div class="text-slate-300 font-bold">👤 キャラ別の「いない（非表示）」設定</div>
+          <label class="flex items-center gap-2 text-slate-200 cursor-pointer">
+            <input type="checkbox" id="editHeroHideInLune" class="accent-sky-500" />
+            <span>🌙 Lune では消す（非表示）</span>
+          </label>
+          <label class="flex items-center gap-2 text-slate-200 cursor-pointer">
+            <input type="checkbox" id="editHeroHideInChocolat" class="accent-amber-500" />
+            <span>🍫 Chocolat では消す（例：ジェロニモ等）</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-700">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="hideInCurrentOwnerBtn" class="px-2.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 font-bold text-white">
+              👻 このキャラで消す
+            </button>
+            <button type="button" id="deleteSingleHeroBtn" class="px-2.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 font-bold text-white">
+              🗑️ 完全削除
+            </button>
+          </div>
           <div class="flex gap-2">
             <button type="button" id="cancelEditHeroBtn" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-slate-200">キャンセル</button>
             <button type="submit" class="px-4 py-2 rounded-lg bg-[#2574b5] hover:bg-[#3b82f6] font-bold text-white shadow">変更を保存</button>
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- モーダル6：消した（非表示）英雄の一覧＆復元モーダル -->
+  <div id="hiddenHeroesModal" class="fixed inset-0 z-50 bg-black/75 hidden items-center justify-center p-4">
+    <div class="bg-[#1a202c] border border-[#2a6ea6] rounded-xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 id="hiddenHeroesModalTitle" class="text-base font-bold text-amber-300">👻 消した英雄（非表示リスト）</h3>
+        <button id="closeHiddenHeroesModalBtn" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400">
+        タップすると現在のキャラ一覧にすぐ復元されます。
+      </p>
+      <div id="hiddenHeroesList" class="flex-1 overflow-y-auto flex flex-col gap-1.5 py-1"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-700">
+        <button type="button" id="restoreAllHiddenBtn" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white">
+          すべて復元
+        </button>
+        <button type="button" id="closeHiddenHeroesFooterBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">
+          閉じる
+        </button>
+      </div>
     </div>
   </div>
 
@@ -506,6 +606,8 @@
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     const DEFAULT_HEROES = [
       // 第9世代
@@ -569,8 +671,14 @@
       bow:    { label: '弓兵', icon: '🏹', color: 'text-amber-300' }
     };
 
-    const PET_MARCH_BONUS_PER_LEVEL = 1500;    // 雪猿「雪崩の如く」Lv.1〜10: レベル × 1,500人
-    const CYRIL_SKILL4_BONUS_PER_LEVEL = 3000; // 専門家シリル スキル4「巨熊キラー」Lv.1〜10: レベル × 3,000人（熊狩出征上限）
+    const OWNER_META = {
+      LUNE:     { label: '🌙 Lune', short: 'Lune' },
+      CHOCOLAT: { label: '🍫 Chocolat', short: 'Chocolat' },
+      ALL:      { label: '🌐 共通', short: '共通' }
+    };
+
+    const PET_MARCH_BONUS_PER_LEVEL = 1500;
+    const CYRIL_SKILL4_BONUS_PER_LEVEL = 3000;
 
     const STORAGE_KEY = 'wos_squad_builder_v3';
 
@@ -614,12 +722,35 @@
       };
     }
 
-    function createPresetItem(indexNum, name = null, marchSettings = null) {
+    function createDefaultCharacterProfiles() {
+      return {
+        LUNE: {
+          marchSettings: createDefaultMarchSettings(),
+          maxGen: 7,
+          hiddenHeroIds: []
+        },
+        CHOCOLAT: {
+          marchSettings: createDefaultMarchSettings(),
+          maxGen: 5,
+          hiddenHeroIds: ['g1_jeronimo']
+        },
+        ALL: {
+          marchSettings: createDefaultMarchSettings(),
+          maxGen: 7,
+          hiddenHeroIds: []
+        }
+      };
+    }
+
+    function createPresetItem(indexNum, name = null, owner = 'LUNE', marchSettings = null) {
       const ms = marchSettings ? normalizeMarchSettings(marchSettings) : createDefaultMarchSettings();
       const cap = calcEffectiveCapacityFromSettings(ms);
+      const defaultNames = ['熊狩り', '兵器工場', 'クレジョイ', '峡谷合戦', '集結・防衛', '予備編成'];
+      const resolvedName = name || (defaultNames[indexNum - 1] || `編成${indexNum}`);
       return {
-        id: `preset_${Date.now()}_${indexNum}`,
-        name: name || `セット${indexNum}`,
+        id: `preset_${Date.now()}_${indexNum}_${Math.random().toString(36).slice(2, 6)}`,
+        name: resolvedName,
+        owner: OWNER_META[owner] ? owner : 'LUNE',
         marchSettings: ms,
         squads: [
           { id: `sq_${indexNum}_1_${Date.now()}`, name: '部隊1', mode: 'standard', slots: [null, null, null], allocMode: 'ratio', ratio: createDefaultRatio(), counts: createDefaultCounts(cap) },
@@ -634,21 +765,30 @@
     }
 
     function createInitialPresets() {
-      const presets = [];
-      for (let i = 1; i <= 6; i++) {
-        presets.push(createPresetItem(i, `セット${i}`));
-      }
-      return presets;
+      return [
+        createPresetItem(1, '熊狩り', 'LUNE'),
+        createPresetItem(2, '兵器工場', 'LUNE'),
+        createPresetItem(3, 'クレジョイ', 'LUNE'),
+        createPresetItem(4, '熊狩り', 'CHOCOLAT'),
+        createPresetItem(5, '兵器工場', 'CHOCOLAT'),
+        createPresetItem(6, '共通編成', 'ALL')
+      ];
     }
 
     let state = {
       presets: createInitialPresets(),
       currentPresetIndex: 0,
+      characterProfiles: createDefaultCharacterProfiles(),
       allowDuplicate: false,
       customHeroes: [],
       heroOverrides: {},
       deletedHeroIds: [],
       maxGen: 7,
+      accountProfile: 'LUNE',
+      accountMaxGen: { ALL: 7, LUNE: 7, CHOCOLAT: 5 },
+      hiddenInLune: [],
+      hiddenInChocolat: ['g1_jeronimo'],
+      autoBalanceBow: true,
       filters: { type: 'ALL', gen: 'ALL', rarity: 'ALL', search: '' },
       selectedSlot: null,
       copyFormat: 'detail'
@@ -656,14 +796,96 @@
 
     let editingHeroTempImage = null;
 
+    // ==================== Firebase リアルタイム同期 ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKpLYGPDWfUjYiT7FmpH1V8HQmHaSsM7s",
+      authDomain: "whiteoutchecklist.firebaseapp.com",
+      databaseURL: "https://whiteoutchecklist-default-rtdb.firebaseio.com",
+      projectId: "whiteoutchecklist",
+      storageBucket: "whiteoutchecklist.firebasestorage.app",
+      messagingSenderId: "1067323303397",
+      appId: "1:1067323303397:web:73f1c72c6b4439922abb0c"
+    };
+
+    let dbRef = null;
+    let isRemoteUpdate = false;
+    let syncTimer = null;
+
+    function setSyncStatus(text, type) {
+      const el = document.getElementById('syncBadge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'sync-badge ' + (type || '');
+    }
+
+    function getActiveOwner() {
+      const preset = state.presets[state.currentPresetIndex];
+      if (preset && preset.owner && OWNER_META[preset.owner]) {
+        return preset.owner;
+      }
+      return OWNER_META[state.accountProfile] ? state.accountProfile : 'LUNE';
+    }
+
+    function getActiveCharProfile() {
+      const owner = getActiveOwner();
+      if (!state.characterProfiles) state.characterProfiles = createDefaultCharacterProfiles();
+      if (!state.characterProfiles[owner]) {
+        state.characterProfiles[owner] = {
+          marchSettings: createDefaultMarchSettings(),
+          maxGen: state.accountMaxGen?.[owner] ?? state.maxGen ?? 7,
+          hiddenHeroIds: owner === 'LUNE'
+            ? [...(state.hiddenInLune || [])]
+            : owner === 'CHOCOLAT'
+              ? [...(state.hiddenInChocolat || [])]
+              : []
+        };
+      }
+      return state.characterProfiles[owner];
+    }
+
     function applyParsedState(parsed) {
       if (!parsed || typeof parsed !== 'object') return false;
       const legacyMarchSettings = parsed.marchSettings ? normalizeMarchSettings(parsed.marchSettings) : createDefaultMarchSettings();
 
+      const defProfiles = createDefaultCharacterProfiles();
+      if (parsed.characterProfiles && typeof parsed.characterProfiles === 'object') {
+        ['LUNE', 'CHOCOLAT', 'ALL'].forEach(k => {
+          const rawP = parsed.characterProfiles[k] || {};
+          defProfiles[k] = {
+            marchSettings: normalizeMarchSettings(rawP.marchSettings || legacyMarchSettings),
+            maxGen: typeof rawP.maxGen === 'number' ? rawP.maxGen : (parsed.accountMaxGen?.[k] ?? parsed.maxGen ?? 7),
+            hiddenHeroIds: Array.isArray(rawP.hiddenHeroIds)
+              ? [...rawP.hiddenHeroIds]
+              : k === 'LUNE'
+                ? (Array.isArray(parsed.hiddenInLune) ? [...parsed.hiddenInLune] : [])
+                : k === 'CHOCOLAT'
+                  ? (Array.isArray(parsed.hiddenInChocolat) ? [...parsed.hiddenInChocolat] : ['g1_jeronimo'])
+                  : []
+          };
+        });
+      } else {
+        defProfiles.LUNE.marchSettings = normalizeMarchSettings(legacyMarchSettings);
+        defProfiles.LUNE.maxGen = typeof parsed.accountMaxGen?.LUNE === 'number' ? parsed.accountMaxGen.LUNE : (parsed.maxGen ?? 7);
+        defProfiles.LUNE.hiddenHeroIds = Array.isArray(parsed.hiddenInLune) ? [...parsed.hiddenInLune] : [];
+
+        defProfiles.CHOCOLAT.marchSettings = normalizeMarchSettings(parsed.presets?.[0]?.marchSettings || legacyMarchSettings);
+        defProfiles.CHOCOLAT.maxGen = typeof parsed.accountMaxGen?.CHOCOLAT === 'number' ? parsed.accountMaxGen.CHOCOLAT : 5;
+        defProfiles.CHOCOLAT.hiddenHeroIds = Array.isArray(parsed.hiddenInChocolat) ? [...parsed.hiddenInChocolat] : ['g1_jeronimo'];
+
+        defProfiles.ALL.marchSettings = normalizeMarchSettings(legacyMarchSettings);
+        defProfiles.ALL.maxGen = typeof parsed.accountMaxGen?.ALL === 'number' ? parsed.accountMaxGen.ALL : (parsed.maxGen ?? 7);
+        defProfiles.ALL.hiddenHeroIds = [];
+      }
+      state.characterProfiles = defProfiles;
+
       if (Array.isArray(parsed.presets) && parsed.presets.length > 0) {
         state.presets = parsed.presets;
-        state.presets.forEach(p => {
-          p.marchSettings = p.marchSettings ? normalizeMarchSettings(p.marchSettings) : normalizeMarchSettings(legacyMarchSettings);
+        state.presets.forEach((p, idx) => {
+          if (!p.owner || !OWNER_META[p.owner]) {
+            p.owner = idx < 3 ? 'LUNE' : idx < 5 ? 'CHOCOLAT' : 'ALL';
+          }
+          const profMs = state.characterProfiles[p.owner]?.marchSettings || legacyMarchSettings;
+          p.marchSettings = p.marchSettings ? normalizeMarchSettings(p.marchSettings) : normalizeMarchSettings(profMs);
           const cap = calcEffectiveCapacityFromSettings(p.marchSettings);
           p.squads.forEach(sq => {
             if (!sq.ratio) sq.ratio = createDefaultRatio();
@@ -699,7 +921,19 @@
         }
       }
       if (Array.isArray(parsed.deletedHeroIds)) state.deletedHeroIds = parsed.deletedHeroIds;
-      if (typeof parsed.maxGen === 'number') state.maxGen = parsed.maxGen;
+
+      const activeOwner = getActiveOwner();
+      state.accountProfile = activeOwner;
+      state.maxGen = state.characterProfiles[activeOwner]?.maxGen ?? (typeof parsed.maxGen === 'number' ? parsed.maxGen : 7);
+      state.accountMaxGen = {
+        ALL: state.characterProfiles.ALL.maxGen,
+        LUNE: state.characterProfiles.LUNE.maxGen,
+        CHOCOLAT: state.characterProfiles.CHOCOLAT.maxGen
+      };
+      state.hiddenInLune = [...state.characterProfiles.LUNE.hiddenHeroIds];
+      state.hiddenInChocolat = [...state.characterProfiles.CHOCOLAT.hiddenHeroIds];
+
+      if (typeof parsed.autoBalanceBow === 'boolean') state.autoBalanceBow = parsed.autoBalanceBow;
       return true;
     }
 
@@ -716,16 +950,33 @@
 
     function getSerializableState() {
       return {
-        version: 3,
+        version: 5,
         exportedAt: new Date().toISOString(),
         presets: state.presets,
         currentPresetIndex: state.currentPresetIndex,
+        characterProfiles: state.characterProfiles,
         allowDuplicate: state.allowDuplicate,
         customHeroes: state.customHeroes,
         heroOverrides: state.heroOverrides,
         deletedHeroIds: state.deletedHeroIds,
-        maxGen: state.maxGen
+        maxGen: state.maxGen,
+        accountProfile: state.accountProfile,
+        accountMaxGen: state.accountMaxGen,
+        hiddenInLune: state.characterProfiles?.LUNE?.hiddenHeroIds || [],
+        hiddenInChocolat: state.characterProfiles?.CHOCOLAT?.hiddenHeroIds || [],
+        autoBalanceBow: state.autoBalanceBow
       };
+    }
+
+    function pushToFirebaseNow() {
+      if (!dbRef || isRemoteUpdate) return;
+      setSyncStatus('⏳ 保存中...', 'syncing');
+      dbRef.set({
+        updatedAt: Date.now(),
+        data: getSerializableState()
+      })
+      .then(() => setSyncStatus('✅ 同期済み', 'ok'))
+      .catch(() => setSyncStatus('⚠️ 同期失敗', 'err'));
     }
 
     function saveState() {
@@ -733,6 +984,44 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableState()));
       } catch (e) {
         showToast('保存容量の上限に達しました。バックアップ保存を推奨します。', 'error');
+      }
+      if (!dbRef || isRemoteUpdate) return;
+      setSyncStatus('⏳ 保存中...', 'syncing');
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        pushToFirebaseNow();
+      }, 300);
+    }
+
+    function initFirebaseSync() {
+      try {
+        if (typeof firebase === 'undefined') {
+          setSyncStatus('⚠️ オフライン', 'err');
+          return;
+        }
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        dbRef = firebase.database().ref('squad_builder/main');
+
+        dbRef.on('value', snapshot => {
+          const val = snapshot.val();
+          if (val && val.data && Array.isArray(val.data.presets)) {
+            isRemoteUpdate = true;
+            applyParsedState(val.data);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableState()));
+            document.getElementById('allowDuplicateToggle').checked = state.allowDuplicate;
+            renderAll();
+            isRemoteUpdate = false;
+            setSyncStatus('✅ 同期済み', 'ok');
+          } else {
+            pushToFirebaseNow();
+          }
+        }, err => {
+          console.error('Firebase error:', err);
+          setSyncStatus('⚠️ 接続エラー', 'err');
+        });
+      } catch (e) {
+        console.error(e);
+        setSyncStatus('⚠️ 初期化失敗', 'err');
       }
     }
 
@@ -830,14 +1119,34 @@
 
     function getCurrentPreset() {
       const preset = state.presets[state.currentPresetIndex];
+      const owner = getActiveOwner();
+      const prof = getActiveCharProfile();
       if (!preset.marchSettings) {
-        preset.marchSettings = createDefaultMarchSettings();
+        preset.marchSettings = normalizeMarchSettings(prof.marchSettings);
+      } else {
+        preset.marchSettings = normalizeMarchSettings(prof.marchSettings);
       }
+      preset.owner = owner;
       return preset;
     }
 
     function getCurrentMarchSettings() {
-      return getCurrentPreset().marchSettings;
+      const prof = getActiveCharProfile();
+      prof.marchSettings = normalizeMarchSettings(prof.marchSettings);
+      return prof.marchSettings;
+    }
+
+    function syncMarchSettingsToOwnerPresets(owner, ms) {
+      const normalized = normalizeMarchSettings(ms);
+      if (state.characterProfiles[owner]) {
+        state.characterProfiles[owner].marchSettings = normalized;
+      }
+      state.presets.forEach(p => {
+        const pOwner = p.owner || 'LUNE';
+        if (pOwner === owner) {
+          p.marchSettings = normalizeMarchSettings(normalized);
+        }
+      });
     }
 
     function getAssignedHeroIds() {
@@ -916,16 +1225,23 @@
 
     function renderPresetSelect() {
       const select = document.getElementById('presetSelect');
+      const activeOwner = getActiveOwner();
       select.innerHTML = '';
       state.presets.forEach((p, idx) => {
         const opt = document.createElement('option');
         opt.value = idx;
-        const cap = calcEffectiveCapacityFromSettings(p.marchSettings || createDefaultMarchSettings());
-        opt.textContent = `${p.name} (${cap.toLocaleString()}人)`;
+        const pOwner = p.owner || 'LUNE';
+        const ownerShort = OWNER_META[pOwner]?.short || pOwner;
+        opt.textContent = `${p.name} (${ownerShort})`;
         if (idx === state.currentPresetIndex) opt.selected = true;
         select.appendChild(opt);
       });
-      document.getElementById('captureTitle').textContent = getCurrentPreset().name;
+      const current = getCurrentPreset();
+      document.getElementById('captureTitle').textContent = current.name;
+      const badgeEl = document.getElementById('captureOwnerBadge');
+      if (badgeEl) {
+        badgeEl.textContent = `${OWNER_META[activeOwner]?.label || activeOwner} 基本情報連動`;
+      }
     }
 
     function updateActiveSlotIndicator() {
@@ -933,7 +1249,7 @@
       const preset = getCurrentPreset();
       if (state.selectedSlot && preset.squads[state.selectedSlot.squadIndex]) {
         const sq = preset.squads[state.selectedSlot.squadIndex];
-        const slotNames = ['枠1(左・乗り手)', '枠2(中)', '枠3(右)'];
+        const slotNames = ['枠1(左)', '枠2(中)', '枠3(右)'];
         indicator.textContent = `選択中: ${sq.name} - ${slotNames[state.selectedSlot.slotIndex]}`;
         indicator.classList.add('text-amber-300');
       } else {
@@ -997,6 +1313,7 @@
       document.getElementById('gemBuffSelect').value = String(ms.gemBuff);
       document.getElementById('petLevelSelect').value = String(ms.petLevel || 0);
       document.getElementById('cyrilSkill4Select').value = String(ms.cyrilSkill4Level || 0);
+      document.getElementById('autoBalanceBowCheck').checked = state.autoBalanceBow;
 
       const totals = ms.totalTroops || { shield: 0, spear: 0, bow: 0 };
       document.getElementById('totalShieldInput').value = totals.shield || '';
@@ -1057,15 +1374,12 @@
       ].join('');
     }
 
-    // クリップボードへの確実な書き込みヘルパー
     async function copyStringToClipboard(text) {
       if (navigator.clipboard && window.isSecureContext) {
         try {
           await navigator.clipboard.writeText(text);
           return true;
-        } catch (err) {
-          // フォールバックへ
-        }
+        } catch (err) {}
       }
       const textarea = document.createElement('textarea');
       textarea.value = text;
@@ -1095,20 +1409,13 @@
     }
 
     function formatSingleSquadLines(sq, effCap, format = 'detail') {
-      let bowCount = 0;
-      const heroObjs = sq.slots.map(id => {
-        const h = id ? getHeroById(id) : null;
-        if (h && h.type === 'bow') bowCount++;
-        return h;
-      });
-
+      const heroObjs = sq.slots.map(id => (id ? getHeroById(id) : null));
       const namesWithIcon = heroObjs.map(h => h ? `${TROOP_META[h.type]?.icon || ''}${h.name}` : '---');
       const namesPlain = heroObjs.map(h => h ? h.name : '---');
 
       const allocMode = sq.allocMode || 'ratio';
       const counts = getSquadTroopCounts(sq, effCap);
       const totalAssigned = counts.shield + counts.spear + counts.bow;
-      const warnTag = bowCount >= 2 ? ` [⚠️弓兵×${bowCount}]` : '';
 
       if (format === 'chat') {
         const allocShort = allocMode === 'count'
@@ -1124,8 +1431,7 @@
         ];
       }
 
-      // detail (標準)
-      const lines = [`■ ${sq.name}${warnTag}: ${namesWithIcon.join(' / ')}`];
+      const lines = [`■ ${sq.name}: ${namesWithIcon.join(' / ')}`];
       if (allocMode === 'count') {
         const pShield = effCap > 0 ? Math.round((counts.shield / effCap) * 100) : 0;
         const pSpear = effCap > 0 ? Math.round((counts.spear / effCap) * 100) : 0;
@@ -1142,6 +1448,7 @@
       const preset = getCurrentPreset();
       const ms = getCurrentMarchSettings();
       const effCap = getEffectiveCapacity();
+      const ownerShort = OWNER_META[getActiveOwner()]?.short || '';
       const gemBuff = Number(ms.gemBuff) || 0;
       const petLevel = Number(ms.petLevel) || 0;
       const petFlat = getPetBonusTroops();
@@ -1161,9 +1468,9 @@
 
       const lines = [];
       if (format === 'chat') {
-        lines.push(`◆${preset.name} (上限:${effCap.toLocaleString()}人)`);
+        lines.push(`◆${ownerShort} ${preset.name} (上限:${effCap.toLocaleString()}人)`);
       } else {
-        lines.push(`【${preset.name}】出征上限: ${effCap.toLocaleString()}人${buffParts.length > 0 ? ` (${buffParts.join(' / ')})` : ''}`);
+        lines.push(`【${ownerShort} / ${preset.name}】出征上限: ${effCap.toLocaleString()}人${buffParts.length > 0 ? ` (${buffParts.join(' / ')})` : ''}`);
       }
 
       listToUse.forEach(sq => {
@@ -1204,14 +1511,6 @@
         if (!squad.allocMode) squad.allocMode = 'ratio';
         if (!squad.counts) squad.counts = createDefaultCounts(effCap);
 
-        let bowHeroCount = 0;
-        squad.slots.forEach(hId => {
-          if (hId) {
-            const h = getHeroById(hId);
-            if (h && h.type === 'bow') bowHeroCount++;
-          }
-        });
-
         const row = document.createElement('div');
         row.className = 'squad-row-container rounded-lg overflow-hidden flex items-stretch shadow-sm';
 
@@ -1228,13 +1527,6 @@
         nameBtn.onclick = () => openRenameModal('squad', sqIdx);
         topLabelWrap.appendChild(nameBtn);
 
-        if (bowHeroCount >= 2) {
-          const bowWarn = document.createElement('div');
-          bowWarn.className = 'bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded shadow-sm flex items-center gap-0.5 leading-tight';
-          bowWarn.textContent = `⚠️ 弓兵×${bowHeroCount} (注意)`;
-          topLabelWrap.appendChild(bowWarn);
-        }
-
         const controlsDiv = document.createElement('div');
         controlsDiv.className = 'flex items-center justify-between gap-0.5 mt-2 pt-1.5 border-t border-white/20';
 
@@ -1244,14 +1536,13 @@
           squad.mode === 'standard' ? 'bg-slate-900/50 text-sky-100' : 'bg-amber-500 text-slate-950'
         }`;
         modeBtn.textContent = squad.mode === 'standard' ? '目安表示' : '自由枠';
-        modeBtn.title = '空き枠のアイコン目安表示を切替（配置自体はどこでも自由です）';
+        modeBtn.title = '空き枠のアイコン目安表示を切替（盾・槍・弓 各1体は共通）';
         modeBtn.onclick = () => {
           squad.mode = squad.mode === 'standard' ? 'free' : 'standard';
           saveState();
           renderSquads();
         };
 
-        // 個別部隊コピーボタン
         const copySingleBtn = document.createElement('button');
         copySingleBtn.type = 'button';
         copySingleBtn.className = 'text-white/90 hover:text-amber-200 text-xs px-1';
@@ -1336,11 +1627,11 @@
             slotEl.innerHTML = troopMeta
               ? `<div class="flex flex-col items-center text-center pointer-events-none opacity-75">
                    <span class="text-base sm:text-lg leading-none mb-0.5">${troopMeta.icon}</span>
-                   <span class="text-[10px] font-bold ${troopMeta.color}">${slotIdx === 0 ? '左/盾' : troopMeta.label}</span>
+                   <span class="text-[10px] font-bold ${troopMeta.color}">${troopMeta.label}</span>
                  </div>`
               : `<div class="flex flex-col items-center text-center pointer-events-none opacity-60">
                    <span class="text-sm sm:text-base text-sky-300 font-bold">+</span>
-                   <span class="text-[10px] font-bold text-slate-400">${slotIdx === 0 ? '左枠' : '自由枠'}</span>
+                   <span class="text-[10px] font-bold text-slate-400">盾/槍/弓1体</span>
                  </div>`;
 
             slotEl.onclick = () => {
@@ -1360,7 +1651,6 @@
         const inputsGroup = document.createElement('div');
         inputsGroup.className = 'flex items-center gap-1.5 flex-wrap';
 
-        // 割合(%) / 人数(人) 切替トグル
         const allocToggleWrap = document.createElement('div');
         allocToggleWrap.className = 'flex items-center rounded overflow-hidden border border-[#2a6ea6] bg-[#12161f] shrink-0';
 
@@ -1479,7 +1769,15 @@
             inp.value = squad.ratio[key];
             inp.className = 'w-9 bg-transparent text-white font-bold text-right focus:outline-none';
             inp.onchange = (e) => {
-              squad.ratio[key] = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+              const val = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+              squad.ratio[key] = val;
+              if (state.autoBalanceBow && (key === 'shield' || key === 'spear')) {
+                const s = Number(squad.ratio.shield) || 0;
+                const p = Number(squad.ratio.spear) || 0;
+                if (s + p <= 100) {
+                  squad.ratio.bow = 100 - s - p;
+                }
+              }
               saveState();
               renderSquads();
             };
@@ -1496,9 +1794,11 @@
           inputsGroup.appendChild(makeRatioInput('bow', '🏹', 'text-amber-300'));
 
           const presetBtns = document.createElement('div');
-          presetBtns.className = 'flex items-center gap-1';
+          presetBtns.className = 'flex items-center gap-1 flex-wrap';
           [
             { label: '5:2:3', vals: [50, 20, 30] },
+            { label: '6:3:1', vals: [60, 30, 10] },
+            { label: '5:1:4', vals: [50, 10, 40] },
             { label: '1:2:7', vals: [10, 20, 70] },
             { label: '6:4:0', vals: [60, 40, 0] }
           ].forEach(p => {
@@ -1514,6 +1814,24 @@
             };
             presetBtns.appendChild(b);
           });
+
+          const applyAllBtn = document.createElement('button');
+          applyAllBtn.type = 'button';
+          applyAllBtn.className = 'px-1.5 py-0.5 rounded bg-sky-900/70 hover:bg-sky-700 border border-sky-500/40 text-[10px] text-sky-200 hover:text-white font-bold transition';
+          applyAllBtn.textContent = '全行へ';
+          applyAllBtn.title = 'この行の割合を現在のセットの全部隊へ反映';
+          applyAllBtn.onclick = () => {
+            const r = { ...squad.ratio };
+            preset.squads.forEach(targetSq => {
+              targetSq.allocMode = 'ratio';
+              targetSq.ratio = { ...r };
+            });
+            saveState();
+            renderSquads();
+            showToast(`「${r.shield}:${r.spear}:${r.bow}%」を全部隊に反映しました`, 'success');
+          };
+          presetBtns.appendChild(applyAllBtn);
+
           inputsGroup.appendChild(presetBtns);
 
           countDisplay.className = `font-bold flex items-center gap-2 ${sumRatio !== 100 ? 'text-rose-400' : 'text-slate-200'}`;
@@ -1546,6 +1864,18 @@
       const hero = getHeroById(heroId);
       if (!targetSquad || !hero) return;
 
+      // 同じ部隊行内で、同じ兵種（盾・槍・弓）は1体ずつしか置けないようにする
+      const hasSameTypeInSquad = targetSquad.slots.some((otherId, idx) => {
+        if (idx === slotIdx || !otherId) return false;
+        const otherHero = getHeroById(otherId);
+        return otherHero && otherHero.type === hero.type;
+      });
+      if (hasSameTypeInSquad) {
+        const tLabel = TROOP_META[hero.type]?.label || '同兵種';
+        showToast(`${targetSquad.name}にはすでに${tLabel}の英雄が配置されています（各兵種1体まで）`, 'error');
+        return;
+      }
+
       if (!state.allowDuplicate) {
         preset.squads.forEach(sq => {
           sq.slots = sq.slots.map(id => (id === heroId ? null : id));
@@ -1553,14 +1883,6 @@
       }
 
       targetSquad.slots[slotIdx] = heroId;
-
-      const bowCount = targetSquad.slots.reduce((acc, id) => {
-        const h = id ? getHeroById(id) : null;
-        return acc + (h && h.type === 'bow' ? 1 : 0);
-      }, 0);
-      if (bowCount >= 2) {
-        showToast(`⚠️ ${targetSquad.name}に弓兵が${bowCount}人編成されています`, 'error');
-      }
 
       let nextSlot = null;
       for (let i = slotIdx + 1; i < targetSquad.slots.length; i++) {
@@ -1574,26 +1896,70 @@
       renderAll();
     }
 
+    function getOwnerHiddenSet(owner = getActiveOwner()) {
+      const prof = state.characterProfiles?.[owner];
+      if (prof && Array.isArray(prof.hiddenHeroIds)) {
+        return new Set(prof.hiddenHeroIds);
+      }
+      if (owner === 'LUNE') return new Set(state.hiddenInLune || []);
+      if (owner === 'CHOCOLAT') return new Set(state.hiddenInChocolat || []);
+      return new Set();
+    }
+
+    function updateAccountProfileControls() {
+      const owner = getActiveOwner();
+      document.querySelectorAll('.char-owner-btn').forEach(btn => {
+        const isActive = btn.dataset.charOwner === owner;
+        btn.classList.toggle('bg-[#2574b5]', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('bg-[#1e293b]', !isActive);
+        btn.classList.toggle('text-slate-300', !isActive);
+      });
+
+      const hiddenCount = getOwnerHiddenSet(owner).size;
+      const hintEl = document.getElementById('accountProfileHint');
+      if (hintEl) {
+        hintEl.textContent = `${OWNER_META[owner]?.label || owner}（G${state.maxGen}まで / 消した英雄 ${hiddenCount}名）`;
+      }
+
+      const hiddenCountEl = document.getElementById('hiddenHeroesCountLabel');
+      if (hiddenCountEl) {
+        hiddenCountEl.textContent = String(hiddenCount);
+      }
+    }
+
     function updateMaxGenControls() {
       const select = document.getElementById('maxGenFilter');
       select.value = String(state.maxGen);
 
+      const owner = getActiveOwner();
+      const hiddenCount = getOwnerHiddenSet(owner).size;
+      const totalRestorable = state.deletedHeroIds.length + hiddenCount;
+
       const restoreBtn = document.getElementById('restoreHeroesBtn');
-      if (state.deletedHeroIds.length > 0) {
+      const restoreLabel = document.getElementById('restoreHeroesLabel');
+      if (totalRestorable > 0) {
         restoreBtn.classList.remove('hidden');
         restoreBtn.classList.add('flex');
+        if (restoreLabel) {
+          restoreLabel.textContent = hiddenCount > 0 ? `復元 (${hiddenCount})` : '初期英雄復元';
+        }
       } else {
         restoreBtn.classList.add('hidden');
         restoreBtn.classList.remove('flex');
       }
+      updateAccountProfileControls();
     }
 
     function renderHeroPool() {
       const grid = document.getElementById('heroPoolGrid');
       const emptyMsg = document.getElementById('emptyPoolMsg');
       const assignedIds = getAssignedHeroIds();
+      const owner = getActiveOwner();
+      const hiddenSet = getOwnerHiddenSet(owner);
 
       const filtered = getAllHeroes().filter(hero => {
+        if (hiddenSet.has(hero.id)) return false;
         const gNum = getGenNumber(hero.gen);
         if (gNum > 0 && gNum > state.maxGen) return false;
         if (state.filters.type !== 'ALL' && hero.type !== state.filters.type) return false;
@@ -1621,7 +1987,7 @@
 
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
-        editBtn.title = `${hero.name}の写真設定・編集・削除`;
+        editBtn.title = `${hero.name}の編集・写真設定・非表示`;
         editBtn.className = 'absolute top-1 right-1 z-20 w-5 h-5 sm:w-6 sm:h-6 rounded bg-black/80 hover:bg-[#2574b5] text-white border border-white/30 flex items-center justify-center text-[10px] sm:text-xs shadow';
         editBtn.textContent = '✏️';
         editBtn.onclick = (e) => {
@@ -1641,6 +2007,13 @@
 
           for (let sIdx = 0; sIdx < preset.squads.length; sIdx++) {
             const sq = preset.squads[sIdx];
+            const hasSameType = sq.slots.some(existingId => {
+              if (!existingId) return false;
+              const exHero = getHeroById(existingId);
+              return exHero && exHero.type === hero.type;
+            });
+            if (hasSameType) continue;
+
             const emptyIdx = sq.slots.findIndex(x => x === null);
             if (emptyIdx !== -1) {
               assignHeroToSlot(sIdx, emptyIdx, hero.id);
@@ -1648,11 +2021,45 @@
               return;
             }
           }
-          showToast('配置できる空き枠がありません。枠をタップして選択してください。');
+          showToast('配置できる空き枠がありません（各兵種1体まで・枠をタップして選択もできます）');
         };
 
         grid.appendChild(card);
       });
+    }
+
+    function hideHeroForOwner(heroId, owner = getActiveOwner()) {
+      const prof = state.characterProfiles[owner];
+      if (prof && Array.isArray(prof.hiddenHeroIds)) {
+        if (!prof.hiddenHeroIds.includes(heroId)) prof.hiddenHeroIds.push(heroId);
+      }
+      if (owner === 'LUNE' && !state.hiddenInLune.includes(heroId)) {
+        state.hiddenInLune.push(heroId);
+      }
+      if (owner === 'CHOCOLAT' && !state.hiddenInChocolat.includes(heroId)) {
+        state.hiddenInChocolat.push(heroId);
+      }
+      // 該当キャラの編成スロットから外す
+      state.presets.forEach(p => {
+        if ((p.owner || 'LUNE') === owner) {
+          p.squads.forEach(sq => {
+            sq.slots = sq.slots.map(id => (id === heroId ? null : id));
+          });
+        }
+      });
+    }
+
+    function restoreHeroForOwner(heroId, owner = getActiveOwner()) {
+      const prof = state.characterProfiles[owner];
+      if (prof && Array.isArray(prof.hiddenHeroIds)) {
+        prof.hiddenHeroIds = prof.hiddenHeroIds.filter(id => id !== heroId);
+      }
+      if (owner === 'LUNE') {
+        state.hiddenInLune = state.hiddenInLune.filter(id => id !== heroId);
+      }
+      if (owner === 'CHOCOLAT') {
+        state.hiddenInChocolat = state.hiddenInChocolat.filter(id => id !== heroId);
+      }
     }
 
     function removeHeroCompletely(heroId) {
@@ -1661,6 +2068,14 @@
           sq.slots = sq.slots.map(id => (id === heroId ? null : id));
         });
       });
+
+      ['LUNE', 'CHOCOLAT', 'ALL'].forEach(k => {
+        if (state.characterProfiles?.[k]?.hiddenHeroIds) {
+          state.characterProfiles[k].hiddenHeroIds = state.characterProfiles[k].hiddenHeroIds.filter(id => id !== heroId);
+        }
+      });
+      state.hiddenInLune = state.hiddenInLune.filter(id => id !== heroId);
+      state.hiddenInChocolat = state.hiddenInChocolat.filter(id => id !== heroId);
 
       const customIdx = state.customHeroes.findIndex(h => h.id === heroId);
       if (customIdx !== -1) {
@@ -1681,6 +2096,12 @@
       document.getElementById('editHeroType').value = hero.type;
       document.getElementById('editHeroGen').value = hero.gen;
       document.getElementById('editHeroRarity').value = hero.rarity;
+
+      const luneHidden = state.characterProfiles?.LUNE?.hiddenHeroIds?.includes(hero.id) ?? state.hiddenInLune.includes(hero.id);
+      const chocoHidden = state.characterProfiles?.CHOCOLAT?.hiddenHeroIds?.includes(hero.id) ?? state.hiddenInChocolat.includes(hero.id);
+
+      document.getElementById('editHeroHideInLune').checked = luneHidden;
+      document.getElementById('editHeroHideInChocolat').checked = chocoHidden;
       document.getElementById('editHeroImageInput').value = '';
       editingHeroTempImage = hero.image || null;
 
@@ -1697,6 +2118,60 @@
         : `<span class="text-lg font-black text-white">${(name || '??').slice(0, 2)}</span>`;
     }
 
+    function renderHiddenHeroesModal() {
+      const owner = getActiveOwner();
+      const titleEl = document.getElementById('hiddenHeroesModalTitle');
+      const listEl = document.getElementById('hiddenHeroesList');
+      if (titleEl) {
+        titleEl.textContent = `👻 ${OWNER_META[owner]?.label || owner} で消した英雄`;
+      }
+      if (!listEl) return;
+
+      const hiddenIds = [...getOwnerHiddenSet(owner)];
+      listEl.innerHTML = '';
+
+      if (hiddenIds.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">このキャラで消している英雄はありません。</div>`;
+        return;
+      }
+
+      hiddenIds.forEach(hId => {
+        const hero = getHeroById(hId);
+        const labelName = hero ? hero.name : hId;
+        const troopIcon = hero ? (TROOP_META[hero.type]?.icon || '') : '';
+        const genLabel = hero ? hero.gen : '';
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-[#12161f] border border-[#2a6ea6]/50 rounded-lg px-3 py-2 text-xs';
+        row.innerHTML = `
+          <div class="font-bold text-slate-200">${troopIcon} ${labelName} <span class="text-[10px] text-sky-300 ml-1">${genLabel}</span></div>
+        `;
+
+        const restoreOneBtn = document.createElement('button');
+        restoreOneBtn.type = 'button';
+        restoreOneBtn.className = 'px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] transition';
+        restoreOneBtn.textContent = '復元';
+        restoreOneBtn.onclick = () => {
+          restoreHeroForOwner(hId, owner);
+          saveState();
+          renderHiddenHeroesModal();
+          renderHeroPool();
+          updateMaxGenControls();
+          showToast(`${labelName}を復元しました！`, 'success');
+        };
+
+        row.appendChild(restoreOneBtn);
+        listEl.appendChild(row);
+      });
+    }
+
+    function openHiddenHeroesModal() {
+      renderHiddenHeroesModal();
+      const modal = document.getElementById('hiddenHeroesModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
     function renderAll() {
       renderPresetSelect();
       renderMarchSettings();
@@ -1711,7 +2186,7 @@
       const inputEl = document.getElementById('renameInput');
       const preset = getCurrentPreset();
 
-      titleEl.textContent = targetType === 'preset' ? '編成セット名の編集（キャラ名など）' : '部隊枠名の編集';
+      titleEl.textContent = targetType === 'preset' ? '編成セット名の編集（熊・兵器・クレジョイ等）' : '部隊枠名の編集';
       inputEl.value = targetType === 'preset' ? preset.name : preset.squads[squadIndex].name;
 
       modal.classList.remove('hidden');
@@ -1763,6 +2238,49 @@
     }
 
     function initEvents() {
+      // キャラ基本情報オーナー切替（Lune / Chocolat / 共通）
+      document.querySelectorAll('.char-owner-btn').forEach(btn => {
+        btn.onclick = () => {
+          const targetOwner = btn.dataset.charOwner;
+          state.accountProfile = targetOwner;
+
+          // 同じキャラに属する編成があればその編成へ自動切替
+          const matchingIdx = state.presets.findIndex(p => (p.owner || 'LUNE') === targetOwner);
+          if (matchingIdx !== -1) {
+            state.currentPresetIndex = matchingIdx;
+          }
+
+          const prof = getActiveCharProfile();
+          state.maxGen = prof.maxGen ?? 7;
+          state.selectedSlot = null;
+
+          saveState();
+          renderAll();
+          showToast(`${OWNER_META[targetOwner]?.label || targetOwner} の基本情報に切り替えました`);
+        };
+      });
+
+      // 全部隊一括割合反映
+      document.querySelectorAll('.bulk-ratio-btn').forEach(btn => {
+        btn.onclick = () => {
+          const parts = btn.dataset.bulkRatio.split(',').map(Number);
+          const preset = getCurrentPreset();
+          preset.squads.forEach(sq => {
+            sq.allocMode = 'ratio';
+            sq.ratio = { shield: parts[0], spear: parts[1], bow: parts[2] };
+          });
+          saveState();
+          renderSquads();
+          showToast(`全部隊に「${parts[0]}:${parts[1]}:${parts[2]}%」を適用しました！`, 'success');
+        };
+      });
+
+      // 弓%自動補完チェック
+      document.getElementById('autoBalanceBowCheck').onchange = (e) => {
+        state.autoBalanceBow = e.target.checked;
+        saveState();
+      };
+
       // バックアップ保存・復元
       document.getElementById('exportBackupBtn').onclick = exportBackupFile;
       document.getElementById('importBackupBtn').onclick = () => {
@@ -1776,10 +2294,13 @@
         }
       };
 
-      // セット切替・編集・追加・削除
+      // 用途別編成セット切替・編集・追加・削除
       document.getElementById('presetSelect').onchange = (e) => {
         state.currentPresetIndex = Number(e.target.value);
         state.selectedSlot = null;
+        const owner = getActiveOwner();
+        state.accountProfile = owner;
+        state.maxGen = getActiveCharProfile().maxGen ?? 7;
         saveState();
         renderAll();
       };
@@ -1787,27 +2308,31 @@
       document.getElementById('editPresetNameBtn').onclick = () => openRenameModal('preset');
 
       document.getElementById('addPresetBtn').onclick = () => {
+        const owner = getActiveOwner();
+        const prof = getActiveCharProfile();
         const nextNum = state.presets.length + 1;
-        const currentMs = getCurrentMarchSettings();
-        const newPreset = createPresetItem(nextNum, `セット${nextNum}`, currentMs);
+        const newPreset = createPresetItem(nextNum, `新規編成${nextNum}`, owner, prof.marchSettings);
         state.presets.push(newPreset);
         state.currentPresetIndex = state.presets.length - 1;
         state.selectedSlot = null;
         saveState();
         renderAll();
-        showToast(`「${newPreset.name}」を追加しました（出征上限などは個別保存されます）`, 'success');
+        openRenameModal('preset');
       };
 
       document.getElementById('deletePresetBtn').onclick = () => {
         if (state.presets.length <= 1) {
-          showToast('最低1つのセットが必要です', 'error');
+          showToast('最低1つの編成セットが必要です', 'error');
           return;
         }
         const preset = getCurrentPreset();
-        showConfirm(`「${preset.name}」を削除しますか？\n（このセットの編成と出征上限設定が削除されます）`, () => {
+        showConfirm(`「${preset.name}」を削除しますか？\n（キャラの基本情報は残ります）`, () => {
           state.presets.splice(state.currentPresetIndex, 1);
           state.currentPresetIndex = Math.max(0, state.currentPresetIndex - 1);
           state.selectedSlot = null;
+          const owner = getActiveOwner();
+          state.accountProfile = owner;
+          state.maxGen = getActiveCharProfile().maxGen ?? 7;
           saveState();
           renderAll();
           showToast(`「${preset.name}」を削除しました`);
@@ -1832,47 +2357,48 @@
         showToast(`「部隊${nextNum}」を追加しました`);
       };
 
-      // セットごとの出征上限・バフ・手持ち兵数変更
-      document.getElementById('baseCapacityInput').oninput = (e) => {
+      // キャラ基本情報（出征上限・バフ・手持ち兵数）変更
+      const updateOwnerMarchSetting = (mutator) => {
+        const owner = getActiveOwner();
         const ms = getCurrentMarchSettings();
-        ms.baseCapacity = Math.max(0, Number(e.target.value) || 0);
+        mutator(ms);
+        syncMarchSettingsToOwnerPresets(owner, ms);
         saveState();
         renderMarchSettings();
         renderSquads();
+      };
+
+      document.getElementById('baseCapacityInput').oninput = (e) => {
+        updateOwnerMarchSetting(ms => {
+          ms.baseCapacity = Math.max(0, Number(e.target.value) || 0);
+        });
       };
 
       document.getElementById('gemBuffSelect').onchange = (e) => {
-        const ms = getCurrentMarchSettings();
-        ms.gemBuff = Number(e.target.value) || 0;
-        saveState();
-        renderMarchSettings();
-        renderSquads();
+        updateOwnerMarchSetting(ms => {
+          ms.gemBuff = Number(e.target.value) || 0;
+        });
       };
 
       document.getElementById('petLevelSelect').onchange = (e) => {
-        const ms = getCurrentMarchSettings();
-        ms.petLevel = Math.max(0, Math.min(10, Number(e.target.value) || 0));
-        saveState();
-        renderMarchSettings();
-        renderSquads();
+        updateOwnerMarchSetting(ms => {
+          ms.petLevel = Math.max(0, Math.min(10, Number(e.target.value) || 0));
+        });
       };
 
       document.getElementById('cyrilSkill4Select').onchange = (e) => {
-        const ms = getCurrentMarchSettings();
-        ms.cyrilSkill4Level = Math.max(0, Math.min(10, Number(e.target.value) || 0));
-        saveState();
-        renderMarchSettings();
-        renderSquads();
+        updateOwnerMarchSetting(ms => {
+          ms.cyrilSkill4Level = Math.max(0, Math.min(10, Number(e.target.value) || 0));
+        });
       };
 
       ['Shield', 'Spear', 'Bow'].forEach(typeKey => {
         const lowerKey = typeKey.toLowerCase();
         document.getElementById(`total${typeKey}Input`).oninput = (e) => {
-          const ms = getCurrentMarchSettings();
-          if (!ms.totalTroops) ms.totalTroops = { shield: 0, spear: 0, bow: 0 };
-          ms.totalTroops[lowerKey] = Math.max(0, Number(e.target.value) || 0);
-          saveState();
-          renderTroopBalanceSummary();
+          updateOwnerMarchSetting(ms => {
+            if (!ms.totalTroops) ms.totalTroops = { shield: 0, spear: 0, bow: 0 };
+            ms.totalTroops[lowerKey] = Math.max(0, Number(e.target.value) || 0);
+          });
         };
       });
 
@@ -1973,16 +2499,39 @@
       };
 
       document.getElementById('restoreHeroesBtn').onclick = () => {
-        if (state.deletedHeroIds.length === 0) {
-          showToast('削除された初期英雄はありません');
+        const owner = getActiveOwner();
+        const hiddenIds = [...getOwnerHiddenSet(owner)];
+        if (hiddenIds.length > 0) {
+          openHiddenHeroesModal();
           return;
         }
-        showConfirm(`削除した初期英雄（${state.deletedHeroIds.length}名）をリストに復元しますか？`, () => {
-          state.deletedHeroIds = [];
-          saveState();
-          renderAll();
-          showToast('初期英雄をすべて復元しました！', 'success');
-        });
+        if (state.deletedHeroIds.length > 0) {
+          showConfirm(`完全削除した初期英雄（${state.deletedHeroIds.length}名）をリストに復元しますか？`, () => {
+            state.deletedHeroIds = [];
+            saveState();
+            renderAll();
+            showToast('初期英雄をすべて復元しました！', 'success');
+          });
+        }
+      };
+
+      // 消した英雄モーダル制御
+      const hiddenModal = document.getElementById('hiddenHeroesModal');
+      const closeHiddenModal = () => { hiddenModal.classList.add('hidden'); hiddenModal.classList.remove('flex'); };
+      document.getElementById('openHiddenHeroesModalBtn').onclick = openHiddenHeroesModal;
+      document.getElementById('closeHiddenHeroesModalBtn').onclick = closeHiddenModal;
+      document.getElementById('closeHiddenHeroesFooterBtn').onclick = closeHiddenModal;
+      document.getElementById('restoreAllHiddenBtn').onclick = () => {
+        const owner = getActiveOwner();
+        const prof = state.characterProfiles[owner];
+        if (prof) prof.hiddenHeroIds = [];
+        if (owner === 'LUNE') state.hiddenInLune = [];
+        if (owner === 'CHOCOLAT') state.hiddenInChocolat = [];
+        saveState();
+        renderHiddenHeroesModal();
+        renderHeroPool();
+        updateMaxGenControls();
+        showToast(`${OWNER_META[owner]?.short || owner} の消した英雄をすべて復元しました！`, 'success');
       };
 
       document.querySelectorAll('.filter-type-btn').forEach(btn => {
@@ -1999,7 +2548,15 @@
       });
 
       document.getElementById('maxGenFilter').onchange = (e) => {
-        state.maxGen = Number(e.target.value);
+        const val = Number(e.target.value);
+        state.maxGen = val;
+        const owner = getActiveOwner();
+        if (state.characterProfiles[owner]) {
+          state.characterProfiles[owner].maxGen = val;
+        }
+        if (state.accountMaxGen) {
+          state.accountMaxGen[owner] = val;
+        }
         saveState();
         updateMaxGenControls();
         renderHeroPool();
@@ -2040,7 +2597,7 @@
         showToast(`「${name}」を追加しました！`, 'success');
       };
 
-      // 個別編集・写真設定・削除モーダル
+      // 個別編集・写真設定・非表示/削除モーダル
       const editModal = document.getElementById('editHeroModal');
       const closeEditModal = () => { editModal.classList.add('hidden'); editModal.classList.remove('flex'); };
       document.getElementById('closeEditHeroModalBtn').onclick = closeEditModal;
@@ -2061,6 +2618,18 @@
         updateEditPreviewBox(document.getElementById('editHeroName').value, null);
       };
 
+      document.getElementById('hideInCurrentOwnerBtn').onclick = () => {
+        const id = document.getElementById('editHeroId').value;
+        const hero = getHeroById(id);
+        const owner = getActiveOwner();
+        if (!hero) return;
+        hideHeroForOwner(id, owner);
+        saveState();
+        closeEditModal();
+        renderAll();
+        showToast(`${OWNER_META[owner]?.short || owner} から「${hero.name}」を消しました`);
+      };
+
       document.getElementById('editHeroForm').onsubmit = (e) => {
         e.preventDefault();
         const id = document.getElementById('editHeroId').value;
@@ -2072,6 +2641,15 @@
           image: editingHeroTempImage
         };
         if (!updated.name) return;
+
+        const hideLune = document.getElementById('editHeroHideInLune').checked;
+        const hideChocolat = document.getElementById('editHeroHideInChocolat').checked;
+
+        if (hideLune) hideHeroForOwner(id, 'LUNE');
+        else restoreHeroForOwner(id, 'LUNE');
+
+        if (hideChocolat) hideHeroForOwner(id, 'CHOCOLAT');
+        else restoreHeroForOwner(id, 'CHOCOLAT');
 
         const customIdx = state.customHeroes.findIndex(h => h.id === id);
         if (customIdx !== -1) {
@@ -2089,7 +2667,7 @@
         const id = document.getElementById('editHeroId').value;
         const hero = getHeroById(id);
         if (!hero) return;
-        showConfirm(`「${hero.name}」を一覧から削除しますか？`, () => {
+        showConfirm(`「${hero.name}」を全キャラの一覧から完全削除しますか？\n（特定のキャラだけ消したい場合は「このキャラで消す」を使ってください）`, () => {
           removeHeroCompletely(id);
           saveState();
           closeEditModal();
@@ -2103,6 +2681,7 @@
       loadState();
       initEvents();
       renderAll();
+      initFirebaseSync();
     });
   </script>
 </body>
