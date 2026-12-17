@@ -53,6 +53,20 @@
       font-size: 0.8rem;
       font-weight: bold;
     }
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: bold;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .sync-badge.ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .sync-badge.syncing { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .sync-badge.err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .server-bar {
       display: flex;
       align-items: center;
@@ -558,7 +572,10 @@
 <body>
   <div class="container">
     <header>
-      <h1>❄️ ホワサバ R4管理＆名簿ツール</h1>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h1>❄️ ホワサバ R4管理＆名簿ツール</h1>
+        <span id="syncBadge" class="sync-badge">⏳ 接続準備中</span>
+      </div>
       <a class="gift-link" href="https://wos-giftcode.centurygame.com/" target="_blank" rel="noopener noreferrer">
         🎁 ギフトコード入力 ↗
       </a>
@@ -920,7 +937,7 @@
       <div class="card">
         <div class="card-header">
           <h2>データ保存・復元（ファイル一発）</h2>
-          <span style="font-size:0.74rem; color:var(--sub);">※ブラウザ内にも自動保存中</span>
+          <span style="font-size:0.74rem; color:var(--sub);">※Firebase＆ブラウザに自動保存中</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="downloadBackupFile()">💾 バックアップ保存 (.json)</button>
@@ -978,6 +995,8 @@
 
   <div id="toast" class="toast"></div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     const STORAGE_KEY = "wos_r4_manager_3241_v5";
     const PREV_KEYS = ["wos_r4_manager_3241_v6", "wos_r4_manager_3241_v4", "wos_r4_manager_3241_v3"];
@@ -1042,6 +1061,27 @@
       return m.fortJoined ? 1 : 0;
     }
 
+    function normalizeState(parsed) {
+      if (!parsed || typeof parsed !== "object") return parsed;
+      if (!Array.isArray(parsed.servers)) parsed.servers = ["3241"];
+      if (!parsed.currentServer) parsed.currentServer = parsed.servers[0];
+      if (!parsed.membersByServer) parsed.membersByServer = {};
+      if (!parsed.externalByServer) parsed.externalByServer = {};
+      if (!parsed.eventTotalsByServer) parsed.eventTotalsByServer = {};
+      if (!parsed.foundryByServer) parsed.foundryByServer = {};
+      if (!parsed.canyonByServer) parsed.canyonByServer = {};
+      if (!parsed.rewardPoolsByServer) parsed.rewardPoolsByServer = {};
+      if (!parsed.extraRewardUidsByServer) parsed.extraRewardUidsByServer = {};
+      Object.values(parsed.membersByServer).forEach(list => {
+        if (!Array.isArray(list)) return;
+        list.forEach(m => {
+          if (!m.allianceGroup) m.allianceGroup = "main";
+          if (typeof m.fortJoinLevel !== "number") m.fortJoinLevel = m.fortJoined ? 1 : 0;
+        });
+      });
+      return parsed;
+    }
+
     function loadState() {
       let raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
@@ -1054,15 +1094,7 @@
         try {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.servers)) {
-            Object.values(parsed.membersByServer || {}).forEach(list => {
-              list.forEach(m => {
-                if (!m.allianceGroup) m.allianceGroup = "main";
-                if (typeof m.fortJoinLevel !== "number") m.fortJoinLevel = m.fortJoined ? 1 : 0;
-              });
-            });
-            if (!parsed.externalByServer) parsed.externalByServer = {};
-            if (!parsed.extraRewardUidsByServer) parsed.extraRewardUidsByServer = {};
-            return parsed;
+            return normalizeState(parsed);
           }
         } catch {}
       }
@@ -1093,7 +1125,69 @@
     let lastCopiedExtId = null;
     let currentDistResults = [];
 
-    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    // ==================== Firebase リアルタイム同期 ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKpLYGPDWfUjYiT7FmpH1V8HQmHaSsM7s",
+      authDomain: "whiteoutchecklist.firebaseapp.com",
+      databaseURL: "https://whiteoutchecklist-default-rtdb.firebaseio.com",
+      projectId: "whiteoutchecklist",
+      storageBucket: "whiteoutchecklist.firebasestorage.app",
+      messagingSenderId: "1067323303397",
+      appId: "1:1067323303397:web:73f1c72c6b4439922abb0c"
+    };
+
+    let dbRef = null;
+    let isRemoteUpdate = false;
+    let syncTimer = null;
+
+    function setSyncStatus(text, type) {
+      const el = document.getElementById("syncBadge");
+      if (!el) return;
+      el.textContent = text;
+      el.className = "sync-badge " + (type || "");
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!dbRef || isRemoteUpdate) return;
+      setSyncStatus("⏳ 保存中...", "syncing");
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        dbRef.set({
+          updatedAt: Date.now(),
+          data: state
+        })
+        .then(() => setSyncStatus("✅ 同期済み", "ok"))
+        .catch(() => setSyncStatus("⚠️ 同期失敗", "err"));
+      }, 300);
+    }
+
+    function initFirebaseSync() {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        dbRef = firebase.database().ref("r4_member_list/main");
+
+        dbRef.on("value", snapshot => {
+          const val = snapshot.val();
+          if (val && val.data && Array.isArray(val.data.servers)) {
+            isRemoteUpdate = true;
+            state = normalizeState(val.data);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+            isRemoteUpdate = false;
+            setSyncStatus("✅ 同期済み", "ok");
+          } else {
+            save();
+          }
+        }, err => {
+          console.error("Firebase error:", err);
+          setSyncStatus("⚠️ 接続エラー", "err");
+        });
+      } catch (e) {
+        console.error(e);
+        setSyncStatus("⚠️ 初期化失敗", "err");
+      }
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1999,7 +2093,6 @@
         }).join("");
       }
 
-      // 個別追加用プルダウン（サブ同盟・他同盟移動中で未追加の人のみ表示）
       const nonMainCandidates = allSorted.filter(m => (m.allianceGroup || "main") !== "main" && !extraSet.has(m.uid));
       const selectEl = document.getElementById("extraRewardMemberSelect");
       if (selectEl) {
@@ -2373,9 +2466,7 @@
         try {
           const parsed = JSON.parse(String(reader.result || ""));
           if (parsed && Array.isArray(parsed.servers) && parsed.membersByServer) {
-            if (!parsed.externalByServer) parsed.externalByServer = {};
-            if (!parsed.extraRewardUidsByServer) parsed.extraRewardUidsByServer = {};
-            state = parsed;
+            state = normalizeState(parsed);
             checkedAttUids.clear();
             save();
             renderAll();
@@ -2583,6 +2674,8 @@
     }
 
     renderAll();
+    initFirebaseSync();
   </script>
 </body>
 </html>
+```[cite: 5]
