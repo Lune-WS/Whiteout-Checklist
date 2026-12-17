@@ -1695,6 +1695,68 @@ function initEvents() {
       document.getElementById('genFilter').onchange = (e) => { state.filters.gen = e.target.value; renderHeroPool(); };
       document.getElementById('rarityFilter').onchange = (e) => { state.filters.rarity = e.target.value; renderHeroPool(); };
       document.getElementById('searchInput').oninput = (e) => { state.filters.search = e.target.value.trim(); renderHeroPool(); };
+
+// キャラ基本情報（基礎出征上限・ダイヤ・雪猿・巨熊キラー・手持ち総数）
+      const updateMarchField = (updater) => {
+        const owner = getActiveOwner();
+        const ms = normalizeMarchSettings(getCurrentMarchSettings());
+        updater(ms);
+        syncMarchSettingsToOwnerPresets(owner, ms);
+        saveState();
+        renderMarchSettings();
+        renderSquads();
+      };
+
+      const baseCapEl = document.getElementById('baseCapacityInput');
+      if (baseCapEl) {
+        baseCapEl.addEventListener('change', (e) => {
+          const val = Math.max(0, Math.round(Number(e.target.value) || 0));
+          updateMarchField(ms => { ms.baseCapacity = val; });
+        });
+      }
+
+      const gemEl = document.getElementById('gemBuffSelect');
+      if (gemEl) {
+        gemEl.addEventListener('change', (e) => {
+          const val = [0, 10, 20].includes(Number(e.target.value)) ? Number(e.target.value) : 0;
+          updateMarchField(ms => { ms.gemBuff = val; });
+        });
+      }
+
+      const petEl = document.getElementById('petLevelSelect');
+      if (petEl) {
+        petEl.addEventListener('change', (e) => {
+          const val = Math.max(0, Math.min(10, Math.round(Number(e.target.value) || 0)));
+          updateMarchField(ms => { ms.petLevel = val; });
+        });
+      }
+
+      const cyrilEl = document.getElementById('cyrilSkill4Select');
+      if (cyrilEl) {
+        cyrilEl.addEventListener('change', (e) => {
+          const val = Math.max(0, Math.min(10, Math.round(Number(e.target.value) || 0)));
+          updateMarchField(ms => { ms.cyrilSkill4Level = val; });
+        });
+      }
+
+      ['shield', 'spear', 'bow'].forEach(typeKey => {
+        const idMap = {
+          shield: 'totalShieldInput',
+          spear: 'totalSpearInput',
+          bow: 'totalBowInput'
+        };
+        const el = document.getElementById(idMap[typeKey]);
+        if (el) {
+          el.addEventListener('change', (e) => {
+            const val = Math.max(0, Math.round(Number(e.target.value) || 0));
+            updateMarchField(ms => {
+              if (!ms.totalTroops) ms.totalTroops = { shield: 0, spear: 0, bow: 0 };
+              ms.totalTroops[typeKey] = val;
+            });
+          });
+        }
+      });
+
       // 全部隊一括割合反映
       document.querySelectorAll('.bulk-ratio-btn').forEach(btn => {
         btn.onclick = () => {
