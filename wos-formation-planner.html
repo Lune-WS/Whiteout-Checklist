@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ホワサバ 熊罠・王城配置ビルダー</title>
-  <!-- Tailwind CSS & React & Babel (CDN) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -29,240 +28,29 @@
   <script type="text/babel">
     const { useState, useRef, useEffect, useMemo, useCallback } = React;
 
-    // --- 施設・建物定義 ---
     const BUILDING_TYPES = {
-      city: {
-        id: 'city',
-        label: '都市枠 (一般)',
-        shortLabel: '都市',
-        size: 2,
-        category: 'city',
-        bg: '#fbbf24',
-        border: '#b45309',
-        text: '#0f172a',
-        isCity: true,
-        modes: ['bear', 'castle'],
-      },
-      rally_leader: {
-        id: 'rally_leader',
-        label: '集結主 / 火力枠',
-        shortLabel: '集結主',
-        size: 2,
-        category: 'city',
-        bg: '#ef4444',
-        border: '#991b1b',
-        text: '#ffffff',
-        isCity: true,
-        modes: ['bear', 'castle'],
-      },
-      sub_account: {
-        id: 'sub_account',
-        label: 'サブ垢 / 支援枠',
-        shortLabel: 'サブ',
-        size: 2,
-        category: 'city',
-        bg: '#f472b6',
-        border: '#9d174d',
-        text: '#0f172a',
-        isCity: true,
-        modes: ['bear', 'castle'],
-      },
-      reserve: {
-        id: 'reserve',
-        label: '予備枠 / 空き予定',
-        shortLabel: '予備',
-        size: 2,
-        category: 'city',
-        bg: '#10b981',
-        border: '#065f46',
-        text: '#ffffff',
-        isCity: true,
-        modes: ['bear', 'castle'],
-      },
-      ally_blue: {
-        id: 'ally_blue',
-        label: '味方同盟A (青)',
-        shortLabel: '味方A',
-        size: 2,
-        category: 'city',
-        bg: '#38bdf8',
-        border: '#0369a1',
-        text: '#0f172a',
-        isCity: true,
-        modes: ['castle'],
-      },
-      ally_purple: {
-        id: 'ally_purple',
-        label: '味方同盟B (紫)',
-        shortLabel: '味方B',
-        size: 2,
-        category: 'city',
-        bg: '#c084fc',
-        border: '#6b21a8',
-        text: '#0f172a',
-        isCity: true,
-        modes: ['castle'],
-      },
-      // 熊罠モード専用
-      trap1: {
-        id: 'trap1',
-        label: '熊罠① (3×3)',
-        shortLabel: '熊罠①',
-        size: 3,
-        category: 'facility',
-        bg: '#dc2626',
-        border: '#7f1d1d',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['bear'],
-      },
-      trap2: {
-        id: 'trap2',
-        label: '熊罠② (3×3)',
-        shortLabel: '熊罠②',
-        size: 3,
-        category: 'facility',
-        bg: '#b91c1c',
-        border: '#450a0a',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['bear'],
-      },
-      hq: {
-        id: 'hq',
-        label: '同盟本部 (3×3 / 領地15×15)',
-        shortLabel: '本部',
-        size: 3,
-        category: 'facility',
-        bg: '#0ea5e9',
-        border: '#0369a1',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['bear'],
-      },
-      rss: {
-        id: 'rss',
-        label: '大型採取場 (3×3)',
-        shortLabel: '大型採取場',
-        size: 3,
-        category: 'facility',
-        bg: '#16a34a',
-        border: '#14532d',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['bear'],
-      },
-      alliance_rss: {
-        id: 'alliance_rss',
-        label: '同盟資源 (2×2)',
-        shortLabel: '同盟資源',
-        size: 2,
-        category: 'facility',
-        bg: '#a855f7',
-        border: '#581c87',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['bear'],
-      },
-      flag: {
-        id: 'flag',
-        label: '同盟旗 (1×1 / 領地7×7)',
-        shortLabel: '旗',
-        size: 1,
-        category: 'facility',
-        bg: '#84cc16',
-        border: '#3f6212',
-        text: '#1a2e05',
-        isCity: false,
-        modes: ['bear'],
-      },
-      // 王城決戦モード専用
-      sun_castle: {
-        id: 'sun_castle',
-        label: '太陽城 / 王城 (6×6)',
-        shortLabel: '太陽城',
-        size: 6,
-        category: 'facility',
-        bg: '#f59e0b',
-        border: '#78350f',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['castle'],
-      },
-      turret_n: {
-        id: 'turret_n',
-        label: '北砲台 (3×3)',
-        shortLabel: '北砲台',
-        size: 3,
-        category: 'facility',
-        bg: '#0284c7',
-        border: '#0c4a6e',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['castle'],
-      },
-      turret_e: {
-        id: 'turret_e',
-        label: '東砲台 (3×3)',
-        shortLabel: '東砲台',
-        size: 3,
-        category: 'facility',
-        bg: '#2563eb',
-        border: '#1e3a8a',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['castle'],
-      },
-      turret_s: {
-        id: 'turret_s',
-        label: '南砲台 (3×3)',
-        shortLabel: '南砲台',
-        size: 3,
-        category: 'facility',
-        bg: '#0d9488',
-        border: '#134e4a',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['castle'],
-      },
-      turret_w: {
-        id: 'turret_w',
-        label: '西砲台 (3×3)',
-        shortLabel: '西砲台',
-        size: 3,
-        category: 'facility',
-        bg: '#4f46e5',
-        border: '#312e81',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['castle'],
-      },
-      // 障害物（1×1 / 2×2）
-      obstacle_1: {
-        id: 'obstacle_1',
-        label: '障害物 / 不可 (1×1)',
-        shortLabel: '障害物',
-        size: 1,
-        category: 'other',
-        bg: '#cbd5e1',
-        border: '#475569',
-        text: '#1e293b',
-        isCity: false,
-        modes: ['bear', 'castle'],
-      },
-      obstacle: {
-        id: 'obstacle',
-        label: '障害物 / 不可 (2×2)',
-        shortLabel: '障害物',
-        size: 2,
-        category: 'other',
-        bg: '#94a3b8',
-        border: '#475569',
-        text: '#ffffff',
-        isCity: false,
-        modes: ['bear', 'castle'],
-      },
+      city: { id: 'city', label: '都市枠 (一般)', shortLabel: '都市', size: 2, category: 'city', bg: '#fbbf24', border: '#b45309', text: '#0f172a', isCity: true, modes: ['bear', 'castle'] },
+      rally_leader: { id: 'rally_leader', label: '集結主 / 火力枠', shortLabel: '集結主', size: 2, category: 'city', bg: '#ef4444', border: '#991b1b', text: '#ffffff', isCity: true, modes: ['bear', 'castle'] },
+      sub_account: { id: 'sub_account', label: 'サブ垢 / 支援枠', shortLabel: 'サブ', size: 2, category: 'city', bg: '#f472b6', border: '#9d174d', text: '#0f172a', isCity: true, modes: ['bear', 'castle'] },
+      reserve: { id: 'reserve', label: '予備枠 / 空き予定', shortLabel: '予備', size: 2, category: 'city', bg: '#10b981', border: '#065f46', text: '#ffffff', isCity: true, modes: ['bear', 'castle'] },
+      ally_blue: { id: 'ally_blue', label: '味方同盟A (青)', shortLabel: '味方A', size: 2, category: 'city', bg: '#38bdf8', border: '#0369a1', text: '#0f172a', isCity: true, modes: ['bear', 'castle'] },
+      ally_purple: { id: 'ally_purple', label: '味方同盟B (紫)', shortLabel: '味方B', size: 2, category: 'city', bg: '#c084fc', border: '#6b21a8', text: '#0f172a', isCity: true, modes: ['bear', 'castle'] },
+      trap1: { id: 'trap1', label: '熊罠① (3×3)', shortLabel: '熊罠①', size: 3, category: 'facility', bg: '#dc2626', border: '#7f1d1d', text: '#ffffff', isCity: false, modes: ['bear'] },
+      trap2: { id: 'trap2', label: '熊罠② (3×3)', shortLabel: '熊罠②', size: 3, category: 'facility', bg: '#b91c1c', border: '#450a0a', text: '#ffffff', isCity: false, modes: ['bear'] },
+      hq: { id: 'hq', label: '同盟本部 (3×3 / 領地15×15)', shortLabel: '本部', size: 3, category: 'facility', bg: '#0ea5e9', border: '#0369a1', text: '#ffffff', isCity: false, modes: ['bear'] },
+      rss: { id: 'rss', label: '大型採取場 (3×3)', shortLabel: '大型採取場', size: 3, category: 'facility', bg: '#16a34a', border: '#14532d', text: '#ffffff', isCity: false, modes: ['bear'] },
+      alliance_rss: { id: 'alliance_rss', label: '同盟資源 (2×2)', shortLabel: '同盟資源', size: 2, category: 'facility', bg: '#a855f7', border: '#581c87', text: '#ffffff', isCity: false, modes: ['bear'] },
+      flag: { id: 'flag', label: '同盟旗 (1×1 / 領地7×7)', shortLabel: '旗', size: 1, category: 'facility', bg: '#84cc16', border: '#3f6212', text: '#1a2e05', isCity: false, modes: ['bear'] },
+      sun_castle: { id: 'sun_castle', label: '太陽城 / 王城 (6×6)', shortLabel: '太陽城', size: 6, category: 'facility', bg: '#f59e0b', border: '#78350f', text: '#ffffff', isCity: false, modes: ['castle'] },
+      turret_n: { id: 'turret_n', label: '北砲台 (3×3)', shortLabel: '北砲台', size: 3, category: 'facility', bg: '#0284c7', border: '#0c4a6e', text: '#ffffff', isCity: false, modes: ['castle'] },
+      turret_e: { id: 'turret_e', label: '東砲台 (3×3)', shortLabel: '東砲台', size: 3, category: 'facility', bg: '#2563eb', border: '#1e3a8a', text: '#ffffff', isCity: false, modes: ['castle'] },
+      turret_s: { id: 'turret_s', label: '南砲台 (3×3)', shortLabel: '南砲台', size: 3, category: 'facility', bg: '#0d9488', border: '#134e4a', text: '#ffffff', isCity: false, modes: ['castle'] },
+      turret_w: { id: 'turret_w', label: '西砲台 (3×3)', shortLabel: '西砲台', size: 3, category: 'facility', bg: '#4f46e5', border: '#312e81', text: '#ffffff', isCity: false, modes: ['castle'] },
+      obstacle_1: { id: 'obstacle_1', label: '障害物 / 不可 (1×1)', shortLabel: '障害物', size: 1, category: 'other', bg: '#cbd5e1', border: '#475569', text: '#1e293b', isCity: false, modes: ['bear', 'castle'] },
+      obstacle: { id: 'obstacle', label: '障害物 / 不可 (2×2)', shortLabel: '障害物', size: 2, category: 'other', bg: '#94a3b8', border: '#475569', text: '#ffffff', isCity: false, modes: ['bear', 'castle'] },
     };
+
+    const CITY_ROLE_IDS = ['city', 'rally_leader', 'sub_account', 'reserve', 'ally_blue', 'ally_purple'];
 
     const LABEL_COLORS = [
       { id: 'red', bg: '#ef4444', border: '#ffffff', text: '#ffffff', name: '赤' },
@@ -272,6 +60,13 @@
       { id: 'slate', bg: '#1e293b', border: '#ffffff', text: '#ffffff', name: '黒' },
     ];
 
+    const LABEL_SIZES = {
+      sm: { id: 'sm', label: 'S', desc: '標準', className: 'px-3 py-1 rounded-md border-2 text-sm shadow-md', fontSize: 15, padX: 20, height: 28, borderWidth: 2, radius: 6 },
+      md: { id: 'md', label: 'M', desc: '大きめ', className: 'px-4 py-1.5 rounded-lg border-2 text-lg shadow-lg', fontSize: 20, padX: 28, height: 38, borderWidth: 2.5, radius: 8 },
+      lg: { id: 'lg', label: 'L', desc: '特大', className: 'px-6 py-2.5 rounded-xl border-[3px] text-2xl shadow-xl tracking-wide', fontSize: 28, padX: 40, height: 52, borderWidth: 3, radius: 12 },
+      xl: { id: 'xl', label: 'XL', desc: '区画看板', className: 'px-8 py-3.5 rounded-2xl border-4 text-4xl shadow-2xl tracking-wider', fontSize: 42, padX: 56, height: 74, borderWidth: 4, radius: 16 },
+    };
+
     const BEAR_GRID = 46;
     const CASTLE_GRID = 52;
     const CELL_PX = 30;
@@ -279,19 +74,16 @@
 
     const NO_ENTRY_SIZE = 12;
     const RED_ZONE_MARGIN = 8;
-    const NO_ENTRY_START = (CASTLE_GRID - NO_ENTRY_SIZE) / 2; // 20
-    const RED_ZONE_START = NO_ENTRY_START - RED_ZONE_MARGIN; // 12
-    const RED_ZONE_SIZE = NO_ENTRY_SIZE + RED_ZONE_MARGIN * 2; // 28
+    const NO_ENTRY_START = (CASTLE_GRID - NO_ENTRY_SIZE) / 2;
+    const RED_ZONE_START = NO_ENTRY_START - RED_ZONE_MARGIN;
+    const RED_ZONE_SIZE = NO_ENTRY_SIZE + RED_ZONE_MARGIN * 2;
 
-    // --- 熊罠テンプレート（46×46中央基準・すべて白紙都市） ---
     function createBearTemplateA() {
       const items = [];
       let id = 1;
       const add = (type, x, y, name = '') => items.push({ id: `b_${id++}`, type, x, y, name });
-
       const off = 8;
       add('trap1', 14 + off, 14 + off, '熊罠①');
-
       const innerFlags = [
         [13, 13], [17, 13], [13, 17], [17, 17],
         [10, 14], [19, 14], [14, 10], [14, 19],
@@ -299,7 +91,6 @@
         [8, 9], [20, 9], [8, 20], [20, 20],
       ];
       innerFlags.forEach(([fx, fy]) => add('flag', fx + off, fy + off, '旗'));
-
       const cityCoords = [
         [11, 14], [12, 11], [15, 11], [17, 11], [18, 14], [17, 17], [15, 18], [12, 17],
         [9, 12], [9, 15], [11, 9], [13, 8], [16, 8], [18, 9],
@@ -310,40 +101,27 @@
       cityCoords.forEach(([cx, cy]) => {
         const rx = cx + off;
         const ry = cy + off;
-        const overlap = items.some(
-          (it) =>
-            rx < it.x + BUILDING_TYPES[it.type].size &&
-            rx + 2 > it.x &&
-            ry < it.y + BUILDING_TYPES[it.type].size &&
-            ry + 2 > it.y
-        );
+        const overlap = items.some((it) => rx < it.x + BUILDING_TYPES[it.type].size && rx + 2 > it.x && ry < it.y + BUILDING_TYPES[it.type].size && ry + 2 > it.y);
         if (!overlap) add('city', rx, ry, '');
       });
-
-      return { items, labels: [] };
+      return { items, labels: [], strokes: [] };
     }
 
     function createBearTemplateB() {
       const items = [];
       let id = 1;
       const add = (type, x, y, name = '') => items.push({ id: `b_${id++}`, type, x, y, name });
-
       const off = 8;
       add('hq', 9 + off, 8 + off, '本部');
       add('trap2', 18 + off, 8 + off, '熊罠②');
       add('trap1', 9 + off, 17 + off, '熊罠①');
       add('rss', 18 + off, 17 + off, '大型採取場');
-
       const flags = [
-        [8, 7], [11, 7], [8, 10],
-        [17, 7], [20, 7], [20, 10],
-        [8, 16], [8, 19], [11, 19],
-        [20, 16], [17, 19], [20, 19],
-        [14, 3], [21, 3], [27, 7], [27, 14],
-        [3, 13], [3, 20], [9, 26], [16, 26],
+        [8, 7], [11, 7], [8, 10], [17, 7], [20, 7], [20, 10],
+        [8, 16], [8, 19], [11, 19], [20, 16], [17, 19], [20, 19],
+        [14, 3], [21, 3], [27, 7], [27, 14], [3, 13], [3, 20], [9, 26], [16, 26],
       ];
       flags.forEach(([fx, fy]) => add('flag', fx + off, fy + off, '旗'));
-
       const whiteCities = [
         [6, 17], [6, 19], [9, 20], [11, 20], [12, 17], [12, 15], [9, 14], [7, 14],
         [15, 8], [15, 10], [18, 11], [20, 11], [21, 8], [21, 6], [18, 5], [16, 5],
@@ -352,100 +130,79 @@
       whiteCities.forEach(([cx, cy]) => {
         const rx = cx + off;
         const ry = cy + off;
-        const overlap = items.some(
-          (it) =>
-            rx < it.x + BUILDING_TYPES[it.type].size &&
-            rx + 2 > it.x &&
-            ry < it.y + BUILDING_TYPES[it.type].size &&
-            ry + 2 > it.y
-        );
+        const overlap = items.some((it) => rx < it.x + BUILDING_TYPES[it.type].size && rx + 2 > it.x && ry < it.y + BUILDING_TYPES[it.type].size && ry + 2 > it.y);
         if (!overlap) add('city', rx, ry, '');
       });
-
-      return { items, labels: [] };
+      return { items, labels: [], strokes: [] };
     }
 
-    // --- 王城決戦（太陽城）テンプレート（52×52中央基準） ---
     function createCastleTemplateBaseOnly() {
       const items = [];
       let id = 1;
       const add = (type, x, y, name = '') => items.push({ id: `c_${id++}`, type, x, y, name });
-
       add('sun_castle', 23, 23, '太陽城');
       add('turret_n', 20, 20, '北砲台');
       add('turret_e', 29, 20, '東砲台');
       add('turret_s', 29, 29, '南砲台');
       add('turret_w', 20, 29, '西砲台');
-
-      return { items, labels: [] };
+      return { items, labels: [], strokes: [] };
     }
 
     function createCastleTemplateFull() {
       const { items } = createCastleTemplateBaseOnly();
       let id = 10;
       const add = (type, x, y, name = '') => items.push({ id: `c_${id++}`, type, x, y, name });
-
       for (let x = 10; x <= 40; x += 2) {
         for (let y = 10; y <= 40; y += 2) {
-          if (
-            x + 2 > NO_ENTRY_START &&
-            x < NO_ENTRY_START + NO_ENTRY_SIZE &&
-            y + 2 > NO_ENTRY_START &&
-            y < NO_ENTRY_START + NO_ENTRY_SIZE
-          ) {
-            continue;
-          }
+          if (x + 2 > NO_ENTRY_START && x < NO_ENTRY_START + NO_ENTRY_SIZE && y + 2 > NO_ENTRY_START && y < NO_ENTRY_START + NO_ENTRY_SIZE) continue;
           add('city', x, y, '');
         }
       }
-
-      return { items, labels: [] };
+      return { items, labels: [], strokes: [] };
     }
 
     function createCastleTemplateHalf() {
       const { items } = createCastleTemplateBaseOnly();
       let id = 10;
       const add = (type, x, y, name = '') => items.push({ id: `c_${id++}`, type, x, y, name });
-
       for (let x = 20; x <= 40; x += 2) {
         for (let y = 10; y <= 40; y += 2) {
-          if (
-            x + 2 > NO_ENTRY_START &&
-            x < NO_ENTRY_START + NO_ENTRY_SIZE &&
-            y + 2 > NO_ENTRY_START &&
-            y < NO_ENTRY_START + NO_ENTRY_SIZE
-          ) {
-            continue;
-          }
+          if (x + 2 > NO_ENTRY_START && x < NO_ENTRY_START + NO_ENTRY_SIZE && y + 2 > NO_ENTRY_START && y < NO_ENTRY_START + NO_ENTRY_SIZE) continue;
           if (x + y > 52) continue;
           add('city', x, y, '');
         }
       }
-
       const labels = [
-        { id: 'lbl_1', x: 21, y: 16, text: '北砲台担当', color: 'green' },
-        { id: 'lbl_2', x: 34, y: 22, text: '王城担当', color: 'red' },
-        { id: 'lbl_3', x: 34, y: 30, text: '東砲台・支援', color: 'blue' },
+        { id: 'lbl_1', x: 21, y: 15, text: '北砲台・MRK', color: 'green', size: 'lg' },
+        { id: 'lbl_2', x: 35, y: 22, text: '王城担当区画', color: 'red', size: 'xl' },
+        { id: 'lbl_3', x: 35, y: 31, text: '東砲台・支援', color: 'blue', size: 'lg' },
       ];
-
-      return { items, labels };
+      return { items, labels, strokes: [] };
     }
 
-    // --- SVGアイコンコンポーネント ---
+    function getDirectionFromCenter(x, y, gridSize, isDiamondView) {
+      const c = gridSize / 2;
+      const dx = x - c;
+      const dy = y - c;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 2.5) return '中央';
+      const rad = isDiamondView ? -Math.PI / 4 : 0;
+      const sx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const sy = dx * Math.sin(rad) + dy * Math.cos(rad);
+      const angle = (Math.atan2(sx, -sy) * 180) / Math.PI;
+      const norm = (angle + 360) % 360;
+      if (norm >= 337.5 || norm < 22.5) return '北';
+      if (norm < 67.5) return '北東';
+      if (norm < 112.5) return '東';
+      if (norm < 157.5) return '南東';
+      if (norm < 202.5) return '南';
+      if (norm < 247.5) return '南西';
+      if (norm < 292.5) return '西';
+      return '北西';
+    }
+
     const Icon = ({ path, size = 16, className = '' }) => (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-      >
-        {path}
-      </svg>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{path}</svg>
     );
 
     const Icons = {
@@ -455,6 +212,9 @@
       Shield: (p) => <Icon {...p} path={<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>} />,
       Pointer: (p) => <Icon {...p} path={<><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="m13 13 6 6"/></>} />,
       BoxSelect: (p) => <Icon {...p} path={<><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/></>} />,
+      PaintBucket: (p) => <Icon {...p} path={<><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 2-3.5 2-3.5s2 1.9 2 3.5Z"/></>} />,
+      Pen: (p) => <Icon {...p} path={<><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></>} />,
+      Minus: (p) => <Icon {...p} path={<line x1="4" y1="20" x2="20" y2="4"/>} />,
       Trash: (p) => <Icon {...p} path={<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>} />,
       Tag: (p) => <Icon {...p} path={<><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></>} />,
       Download: (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>} />,
@@ -468,14 +228,21 @@
       Center: (p) => <Icon {...p} path={<><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></>} />,
       Undo: (p) => <Icon {...p} path={<><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></>} />,
       Redo: (p) => <Icon {...p} path={<><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></>} />,
+      Chat: (p) => <Icon {...p} path={<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>} />,
     };
 
-    function App() {
-      const [appMode, setAppMode] = useState('bear');
-      const [bearData, setBearData] = useState(() => ({ items: [], labels: [] }));
-      const [castleData, setCastleData] = useState(() => ({ items: [], labels: [] }));
+    function normalizeData(raw) {
+      return {
+        items: Array.isArray(raw?.items) ? raw.items : [],
+        labels: Array.isArray(raw?.labels) ? raw.labels : [],
+        strokes: Array.isArray(raw?.strokes) ? raw.strokes : [],
+      };
+    }
 
-      // モード別の操作履歴（Undo / Redo）
+function App() {
+    const [appMode, setAppMode] = useState('bear');
+const [bearData, setBearData] = useState(() => ({ items: [], labels: [], strokes: [] }));
+const [castleData, setCastleData] = useState(() => createCastleTemplateBaseOnly());
       const [historyByMode, setHistoryByMode] = useState({
         bear: { past: [], future: [] },
         castle: { past: [], future: [] },
@@ -484,6 +251,7 @@
       const currentData = appMode === 'bear' ? bearData : castleData;
       const items = currentData.items;
       const labels = currentData.labels;
+      const strokes = currentData.strokes || [];
       const currentHistory = historyByMode[appMode];
 
       const [rosterText, setRosterText] = useState('');
@@ -491,16 +259,25 @@
       const [isAssignMode, setIsAssignMode] = useState(false);
       const [copiedRoster, setCopiedRoster] = useState(false);
 
-      // 最新状態をrefに保持して履歴プッシュやイベントハンドラから参照
+      const [showChatModal, setShowChatModal] = useState(false);
+      const [chatFormat, setChatFormat] = useState('diamond'); // 'diamond' | 'list'
+      const [chatIncludeMembers, setChatIncludeMembers] = useState(false);
+      const [chatTitle, setChatTitle] = useState('');
+      const [copiedChat, setCopiedChat] = useState(false);
+
+      const [paintRole, setPaintRole] = useState('rally_leader');
+      const [paintPlaceEmpty, setPaintPlaceEmpty] = useState(true);
+      const [redStrokeWidth, setRedStrokeWidth] = useState(5);
+      const [draftStroke, setDraftStroke] = useState(null);
+
       const stateRef = useRef({ appMode, bearData, castleData, assignIndex });
       useEffect(() => {
         stateRef.current = { appMode, bearData, castleData, assignIndex };
       }, [appMode, bearData, castleData, assignIndex]);
 
-      // 操作前の状態を履歴に保存する関数
       const pushHistorySnapshot = useCallback((customAssignIdx) => {
         const { appMode: m, bearData: b, castleData: c, assignIndex: idx } = stateRef.current;
-        const snapshotData = m === 'bear' ? b : c;
+        const snapshotData = normalizeData(m === 'bear' ? b : c);
         const snap = {
           data: JSON.parse(JSON.stringify(snapshotData)),
           assignIndex: customAssignIdx !== undefined ? customAssignIdx : idx,
@@ -516,81 +293,48 @@
 
       const handleUndo = useCallback(() => {
         const { appMode: m, bearData: b, castleData: c, assignIndex: idx } = stateRef.current;
-        const curData = m === 'bear' ? b : c;
+        const curData = normalizeData(m === 'bear' ? b : c);
         setHistoryByMode((prev) => {
           const hist = prev[m];
           if (hist.past.length === 0) return prev;
           const previousSnap = hist.past[hist.past.length - 1];
           const newPast = hist.past.slice(0, -1);
-          const currentSnap = {
-            data: JSON.parse(JSON.stringify(curData)),
-            assignIndex: idx,
-          };
-
-          if (m === 'bear') {
-            setBearData(previousSnap.data);
-          } else {
-            setCastleData(previousSnap.data);
-          }
+          const currentSnap = { data: JSON.parse(JSON.stringify(curData)), assignIndex: idx };
+          if (m === 'bear') setBearData(normalizeData(previousSnap.data));
+          else setCastleData(normalizeData(previousSnap.data));
           setAssignIndex(previousSnap.assignIndex);
           setSelectedIds([]);
           setSelectedLabelIds([]);
-
-          return {
-            ...prev,
-            [m]: {
-              past: newPast,
-              future: [currentSnap, ...hist.future],
-            },
-          };
+          setDraftStroke(null);
+          return { ...prev, [m]: { past: newPast, future: [currentSnap, ...hist.future] } };
         });
       }, []);
 
       const handleRedo = useCallback(() => {
         const { appMode: m, bearData: b, castleData: c, assignIndex: idx } = stateRef.current;
-        const curData = m === 'bear' ? b : c;
+        const curData = normalizeData(m === 'bear' ? b : c);
         setHistoryByMode((prev) => {
           const hist = prev[m];
           if (hist.future.length === 0) return prev;
           const nextSnap = hist.future[0];
           const newFuture = hist.future.slice(1);
-          const currentSnap = {
-            data: JSON.parse(JSON.stringify(curData)),
-            assignIndex: idx,
-          };
-
-          if (m === 'bear') {
-            setBearData(nextSnap.data);
-          } else {
-            setCastleData(nextSnap.data);
-          }
+          const currentSnap = { data: JSON.parse(JSON.stringify(curData)), assignIndex: idx };
+          if (m === 'bear') setBearData(normalizeData(nextSnap.data));
+          else setCastleData(normalizeData(nextSnap.data));
           setAssignIndex(nextSnap.assignIndex);
           setSelectedIds([]);
           setSelectedLabelIds([]);
-
-          return {
-            ...prev,
-            [m]: {
-              past: [...hist.past, currentSnap],
-              future: newFuture,
-            },
-          };
+          setDraftStroke(null);
+          return { ...prev, [m]: { past: [...hist.past, currentSnap], future: newFuture } };
         });
       }, []);
 
-      const updateCurrentData = useCallback(
-        (updater, recordHistory = true) => {
-          if (recordHistory) {
-            pushHistorySnapshot();
-          }
-          if (appMode === 'bear') {
-            setBearData((prev) => updater(prev));
-          } else {
-            setCastleData((prev) => updater(prev));
-          }
-        },
-        [appMode, pushHistorySnapshot]
-      );
+      const updateCurrentData = useCallback((updater, recordHistory = true) => {
+        if (recordHistory) pushHistorySnapshot();
+        const m = stateRef.current.appMode;
+        if (m === 'bear') setBearData((prev) => normalizeData(updater(normalizeData(prev))));
+        else setCastleData((prev) => normalizeData(updater(normalizeData(prev))));
+      }, [pushHistorySnapshot]);
 
       const [isDiamondView, setIsDiamondView] = useState(true);
       const [isDarkTheme, setIsDarkTheme] = useState(false);
@@ -606,11 +350,16 @@
 
       const [selectionBox, setSelectionBox] = useState(null);
       const [groupDragState, setGroupDragState] = useState(null);
+      const [isPaintingCities, setIsPaintingCities] = useState(false);
+      const paintSnapshotTakenRef = useRef(false);
+      const paintedIdsRef = useRef(new Set());
 
       const [showCoords, setShowCoords] = useState(false);
       const [showTerritoryArea, setShowTerritoryArea] = useState(true);
       const [showRedZone, setShowRedZone] = useState(true);
-      const [showSvSLine, setShowSvSLine] = useState(false);
+      const [guideAxis, setGuideAxis] = useState('both');
+      const [guideStyle, setGuideStyle] = useState('black_dashed');
+      const [showRedStrokes, setShowRedStrokes] = useState(true);
       const [uprightText, setUprightText] = useState(true);
 
       const gridRef = useRef(null);
@@ -619,29 +368,9 @@
       const gridSize = appMode === 'bear' ? BEAR_GRID : CASTLE_GRID;
       const mapPixelSize = gridSize * CELL_PX;
 
-      const rosterList = useMemo(() => {
-        return rosterText
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter((line) => line.length > 0);
-      }, [rosterText]);
-
-      const singleSelectedItem = useMemo(
-        () =>
-          selectedIds.length === 1 && selectedLabelIds.length === 0
-            ? items.find((i) => i.id === selectedIds[0]) || null
-            : null,
-        [items, selectedIds, selectedLabelIds]
-      );
-
-      const singleSelectedLabel = useMemo(
-        () =>
-          selectedLabelIds.length === 1 && selectedIds.length === 0
-            ? labels.find((l) => l.id === selectedLabelIds[0]) || null
-            : null,
-        [labels, selectedLabelIds, selectedIds]
-      );
-
+      const rosterList = useMemo(() => rosterText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean), [rosterText]);
+      const singleSelectedItem = useMemo(() => (selectedIds.length === 1 && selectedLabelIds.length === 0 ? items.find((i) => i.id === selectedIds[0]) || null : null), [items, selectedIds, selectedLabelIds]);
+      const singleSelectedLabel = useMemo(() => (selectedLabelIds.length === 1 && selectedIds.length === 0 ? labels.find((l) => l.id === selectedLabelIds[0]) || null : null), [labels, selectedLabelIds, selectedIds]);
       const totalSelectedCount = selectedIds.length + selectedLabelIds.length;
 
       const handleSwitchMode = (newMode) => {
@@ -649,100 +378,136 @@
         setSelectedIds([]);
         setSelectedLabelIds([]);
         setActiveTool('select');
+        setDraftStroke(null);
         setPan({ x: 0, y: 0 });
       };
 
-      const checkCollision = useCallback(
-        (x, y, size, ignoreIdsSet = new Set()) => {
-          if (x < 0 || y < 0 || x + size > gridSize || y + size > gridSize) {
-            return true;
+      const checkCollision = useCallback((x, y, size, ignoreIdsSet = new Set(), list = items, gSize = gridSize) => {
+        if (x < 0 || y < 0 || x + size > gSize || y + size > gSize) return true;
+        return list.some((it) => {
+          if (ignoreIdsSet.has(it.id)) return false;
+          const itSize = BUILDING_TYPES[it.type]?.size || 1;
+          return x < it.x + itSize && x + size > it.x && y < it.y + itSize && y + size > it.y;
+        });
+      }, [items, gridSize]);
+
+      const getLocalPointFromClient = useCallback((clientX, clientY) => {
+        if (!gridRef.current) return null;
+        const rect = gridRef.current.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = (clientX - cx) / zoom;
+        let dy = (clientY - cy) / zoom;
+        if (isDiamondView) {
+          const rad = -Math.PI / 4;
+          const rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+          const ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+          dx = rx;
+          dy = ry;
+        }
+        const localX = dx + mapPixelSize / 2;
+        const localY = dy + mapPixelSize / 2;
+        const gx = Math.floor(localX / CELL_PX);
+        const gy = Math.floor(localY / CELL_PX);
+        const inside = gx >= 0 && gy >= 0 && gx < gridSize && gy < gridSize;
+        return { localX, localY, gx, gy, inside };
+      }, [zoom, isDiamondView, mapPixelSize, gridSize]);
+
+      const applyPaintBrushAtPoint = useCallback((pt, targetType, allowPlaceEmpty) => {
+        if (!pt || !pt.inside) return;
+        const { appMode: m, bearData: b, castleData: c } = stateRef.current;
+        const gSize = m === 'bear' ? BEAR_GRID : CASTLE_GRID;
+        const curList = (m === 'bear' ? b : c).items;
+
+        const hitCity = curList.find((it) => {
+          if (!BUILDING_TYPES[it.type]?.isCity) return false;
+          const s = BUILDING_TYPES[it.type].size || 2;
+          return pt.gx >= it.x && pt.gx < it.x + s && pt.gy >= it.y && pt.gy < it.y + s;
+        });
+
+        if (hitCity) {
+          if (hitCity.type === targetType) return;
+          if (!paintSnapshotTakenRef.current) {
+            pushHistorySnapshot();
+            paintSnapshotTakenRef.current = true;
           }
-          return items.some((it) => {
-            if (ignoreIdsSet.has(it.id)) return false;
-            const itSize = BUILDING_TYPES[it.type]?.size || 1;
-            return x < it.x + itSize && x + size > it.x && y < it.y + itSize && y + size > it.y;
-          });
-        },
-        [items, gridSize]
-      );
+          paintedIdsRef.current.add(hitCity.id);
+          updateCurrentData((prev) => ({
+            ...prev,
+            items: prev.items.map((it) => (it.id === hitCity.id ? { ...it, type: targetType } : it)),
+          }), false);
+          return;
+        }
 
-      const getLocalPointFromClient = useCallback(
-        (clientX, clientY) => {
-          if (!gridRef.current) return null;
-          const rect = gridRef.current.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-
-          let dx = (clientX - cx) / zoom;
-          let dy = (clientY - cy) / zoom;
-
-          if (isDiamondView) {
-            const rad = -Math.PI / 4;
-            const rx = dx * Math.cos(rad) - dy * Math.sin(rad);
-            const ry = dx * Math.sin(rad) + dy * Math.cos(rad);
-            dx = rx;
-            dy = ry;
+        if (allowPlaceEmpty) {
+          const px = Math.min(gSize - 2, pt.gx);
+          const py = Math.min(gSize - 2, pt.gy);
+          if (!checkCollision(px, py, 2, new Set(), curList, gSize)) {
+            if (!paintSnapshotTakenRef.current) {
+              pushHistorySnapshot();
+              paintSnapshotTakenRef.current = true;
+            }
+            const newId = `paint_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            updateCurrentData((prev) => ({
+              ...prev,
+              items: [...prev.items, { id: newId, type: targetType, x: px, y: py, name: '' }],
+            }), false);
           }
+        }
+      }, [pushHistorySnapshot, updateCurrentData, checkCollision]);
 
-          const localX = dx + mapPixelSize / 2;
-          const localY = dy + mapPixelSize / 2;
-          const gx = Math.floor(localX / CELL_PX);
-          const gy = Math.floor(localY / CELL_PX);
-          const inside = gx >= 0 && gy >= 0 && gx < gridSize && gy < gridSize;
-
-          return { localX, localY, gx, gy, inside };
-        },
-        [zoom, isDiamondView, mapPixelSize, gridSize]
-      );
+      const paintRef = useRef({ paintRole, paintPlaceEmpty, applyPaintBrushAtPoint });
+      useEffect(() => {
+        paintRef.current = { paintRole, paintPlaceEmpty, applyPaintBrushAtPoint };
+      }, [paintRole, paintPlaceEmpty, applyPaintBrushAtPoint]);
 
       useEffect(() => {
         const handleWindowMouseMove = (e) => {
           if (isPanning) {
-            setPan({
-              x: e.clientX - panStartRef.current.x,
-              y: e.clientY - panStartRef.current.y,
-            });
+            setPan({ x: e.clientX - panStartRef.current.x, y: e.clientY - panStartRef.current.y });
             return;
           }
-
+          if (draftStroke) {
+            const pt = getLocalPointFromClient(e.clientX, e.clientY);
+            if (!pt) return;
+            const cx = Math.max(0, Math.min(mapPixelSize, pt.localX));
+            const cy = Math.max(0, Math.min(mapPixelSize, pt.localY));
+            if (draftStroke.mode === 'pen') setDraftStroke((prev) => (prev ? { ...prev, points: [...prev.points, { x: cx, y: cy }] } : null));
+            else if (draftStroke.mode === 'line') setDraftStroke((prev) => (prev ? { ...prev, end: { x: cx, y: cy } } : null));
+            return;
+          }
+          if (isPaintingCities) {
+            const pt = getLocalPointFromClient(e.clientX, e.clientY);
+            if (pt) {
+              paintRef.current.applyPaintBrushAtPoint(pt, paintRef.current.paintRole, paintRef.current.paintPlaceEmpty);
+            }
+            return;
+          }
           if (selectionBox) {
             const pt = getLocalPointFromClient(e.clientX, e.clientY);
             if (!pt) return;
             const clampedX = Math.max(0, Math.min(mapPixelSize, pt.localX));
             const clampedY = Math.max(0, Math.min(mapPixelSize, pt.localY));
-            setSelectionBox((prev) =>
-              prev ? { ...prev, currentX: clampedX, currentY: clampedY } : null
-            );
+            setSelectionBox((prev) => (prev ? { ...prev, currentX: clampedX, currentY: clampedY } : null));
             return;
           }
-
           if (groupDragState) {
             const pt = getLocalPointFromClient(e.clientX, e.clientY);
             if (!pt) return;
             const dxCells = Math.round((pt.localX - groupDragState.startLocalX) / CELL_PX);
             const dyCells = Math.round((pt.localY - groupDragState.startLocalY) / CELL_PX);
-
-            if (dxCells === groupDragState.lastDx && dyCells === groupDragState.lastDy) {
-              return;
-            }
-
+            if (dxCells === groupDragState.lastDx && dyCells === groupDragState.lastDy) return;
             const movingItemIds = new Set(groupDragState.origItems.map((i) => i.id));
             let canMove = true;
-
             for (const orig of groupDragState.origItems) {
               const size = BUILDING_TYPES[orig.type]?.size || 1;
               const nx = orig.x + dxCells;
               const ny = orig.y + dyCells;
-              if (nx < 0 || ny < 0 || nx + size > gridSize || ny + size > gridSize) {
-                canMove = false;
-                break;
-              }
-              if (checkCollision(nx, ny, size, movingItemIds)) {
+              if (nx < 0 || ny < 0 || nx + size > gridSize || ny + size > gridSize || checkCollision(nx, ny, size, movingItemIds)) {
                 canMove = false;
                 break;
               }
             }
-
             if (canMove) {
               for (const origLbl of groupDragState.origLabels) {
                 const nx = origLbl.x + dxCells;
@@ -753,38 +518,16 @@
                 }
               }
             }
-
             if (canMove) {
-              // 最初に1マス以上実際に動いたタイミングで1回だけ履歴を保存
-              if (!groupDragState.hasMoved) {
-                pushHistorySnapshot();
-              }
-
-              const itemPosMap = new Map(
-                groupDragState.origItems.map((o) => [o.id, { x: o.x + dxCells, y: o.y + dyCells }])
-              );
-              const labelPosMap = new Map(
-                groupDragState.origLabels.map((o) => [o.id, { x: o.x + dxCells, y: o.y + dyCells }])
-              );
-
-              updateCurrentData(
-                (prev) => ({
-                  ...prev,
-                  items: prev.items.map((it) => {
-                    const next = itemPosMap.get(it.id);
-                    return next ? { ...it, x: next.x, y: next.y } : it;
-                  }),
-                  labels: prev.labels.map((l) => {
-                    const next = labelPosMap.get(l.id);
-                    return next ? { ...l, x: next.x, y: next.y } : l;
-                  }),
-                }),
-                false
-              );
-
-              setGroupDragState((prev) =>
-                prev ? { ...prev, lastDx: dxCells, lastDy: dyCells, hasMoved: true } : null
-              );
+              if (!groupDragState.hasMoved) pushHistorySnapshot();
+              const itemPosMap = new Map(groupDragState.origItems.map((o) => [o.id, { x: o.x + dxCells, y: o.y + dyCells }]));
+              const labelPosMap = new Map(groupDragState.origLabels.map((o) => [o.id, { x: o.x + dxCells, y: o.y + dyCells }]));
+              updateCurrentData((prev) => ({
+                ...prev,
+                items: prev.items.map((it) => (itemPosMap.get(it.id) ? { ...it, ...itemPosMap.get(it.id) } : it)),
+                labels: prev.labels.map((l) => (labelPosMap.get(l.id) ? { ...l, ...labelPosMap.get(l.id) } : l)),
+              }), false);
+              setGroupDragState((prev) => (prev ? { ...prev, lastDx: dxCells, lastDy: dyCells, hasMoved: true } : null));
             }
           }
         };
@@ -792,33 +535,42 @@
         const handleWindowMouseUp = () => {
           setIsPanning(false);
           setGroupDragState(null);
+          setIsPaintingCities(false);
+          paintSnapshotTakenRef.current = false;
+          paintedIdsRef.current.clear();
+
+          if (draftStroke) {
+            const newStrokeId = `str_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            let strokeToCommit = null;
+            if (draftStroke.mode === 'pen' && draftStroke.points.length >= 2) {
+              strokeToCommit = { id: newStrokeId, mode: 'pen', width: draftStroke.width, points: draftStroke.points };
+            } else if (draftStroke.mode === 'line' && draftStroke.start && draftStroke.end) {
+              if (Math.hypot(draftStroke.end.x - draftStroke.start.x, draftStroke.end.y - draftStroke.start.y) > 3) {
+                strokeToCommit = { id: newStrokeId, mode: 'line', width: draftStroke.width, start: draftStroke.start, end: draftStroke.end };
+              }
+            }
+            if (strokeToCommit) {
+              pushHistorySnapshot();
+              updateCurrentData((prev) => ({ ...prev, strokes: [...(prev.strokes || []), strokeToCommit] }), false);
+            }
+            setDraftStroke(null);
+          }
 
           if (selectionBox) {
             const minX = Math.min(selectionBox.startX, selectionBox.currentX);
             const maxX = Math.max(selectionBox.startX, selectionBox.currentX);
             const minY = Math.min(selectionBox.startY, selectionBox.currentY);
             const maxY = Math.max(selectionBox.startY, selectionBox.currentY);
-
             if (maxX - minX > 4 || maxY - minY > 4) {
-              const hitItemIds = items
-                .filter((it) => {
-                  const s = BUILDING_TYPES[it.type]?.size || 1;
-                  const ix1 = it.x * CELL_PX;
-                  const iy1 = it.y * CELL_PX;
-                  const ix2 = (it.x + s) * CELL_PX;
-                  const iy2 = (it.y + s) * CELL_PX;
-                  return ix1 < maxX && ix2 > minX && iy1 < maxY && iy2 > minY;
-                })
-                .map((it) => it.id);
-
-              const hitLabelIds = labels
-                .filter((lbl) => {
-                  const lx = lbl.x * CELL_PX;
-                  const ly = lbl.y * CELL_PX;
-                  return lx >= minX && lx <= maxX && ly >= minY && ly <= maxY;
-                })
-                .map((lbl) => lbl.id);
-
+              const hitItemIds = items.filter((it) => {
+                const s = BUILDING_TYPES[it.type]?.size || 1;
+                return it.x * CELL_PX < maxX && (it.x + s) * CELL_PX > minX && it.y * CELL_PX < maxY && (it.y + s) * CELL_PX > minY;
+              }).map((it) => it.id);
+              const hitLabelIds = labels.filter((lbl) => {
+                const lx = lbl.x * CELL_PX;
+                const ly = lbl.y * CELL_PX;
+                return lx >= minX && lx <= maxX && ly >= minY && ly <= maxY;
+              }).map((lbl) => lbl.id);
               setSelectedIds(hitItemIds);
               setSelectedLabelIds(hitLabelIds);
             }
@@ -832,19 +584,7 @@
           window.removeEventListener('mousemove', handleWindowMouseMove);
           window.removeEventListener('mouseup', handleWindowMouseUp);
         };
-      }, [
-        isPanning,
-        selectionBox,
-        groupDragState,
-        getLocalPointFromClient,
-        mapPixelSize,
-        gridSize,
-        checkCollision,
-        updateCurrentData,
-        pushHistorySnapshot,
-        items,
-        labels,
-      ]);
+      }, [isPanning, draftStroke, isPaintingCities, selectionBox, groupDragState, getLocalPointFromClient, mapPixelSize, gridSize, checkCollision, updateCurrentData, pushHistorySnapshot, items, labels]);
 
       const handleCanvasMouseDown = (e) => {
         if (e.button === 1 || (e.button === 0 && e.altKey)) {
@@ -853,18 +593,34 @@
           panStartRef.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
           return;
         }
-
         const pt = getLocalPointFromClient(e.clientX, e.clientY);
+
+        if (activeTool === 'draw_pen' || activeTool === 'draw_line') {
+          if (pt) {
+            const cx = Math.max(0, Math.min(mapPixelSize, pt.localX));
+            const cy = Math.max(0, Math.min(mapPixelSize, pt.localY));
+            if (activeTool === 'draw_pen') setDraftStroke({ mode: 'pen', width: redStrokeWidth, points: [{ x: cx, y: cy }] });
+            else setDraftStroke({ mode: 'line', width: redStrokeWidth, start: { x: cx, y: cy }, end: { x: cx, y: cy } });
+          }
+          return;
+        }
+
+        if (activeTool === 'paint') {
+          if (pt && pt.inside) {
+            paintSnapshotTakenRef.current = false;
+            paintedIdsRef.current.clear();
+            setIsPaintingCities(true);
+            applyPaintBrushAtPoint(pt, paintRole, paintPlaceEmpty);
+          }
+          return;
+        }
 
         if (activeTool === 'marquee' || (activeTool === 'select' && e.shiftKey)) {
           if (pt) {
             const cx = Math.max(0, Math.min(mapPixelSize, pt.localX));
             const cy = Math.max(0, Math.min(mapPixelSize, pt.localY));
             setSelectionBox({ startX: cx, startY: cy, currentX: cx, currentY: cy });
-            if (!e.shiftKey) {
-              setSelectedIds([]);
-              setSelectedLabelIds([]);
-            }
+            if (!e.shiftKey) { setSelectedIds([]); setSelectedLabelIds([]); }
           }
           return;
         }
@@ -873,15 +629,13 @@
           if (e.button === 0) {
             setIsPanning(true);
             panStartRef.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
-            setSelectedIds([]);
-            setSelectedLabelIds([]);
+            setSelectedIds([]); setSelectedLabelIds([]);
           }
           return;
         }
 
         if (activeTool === 'select') {
-          setSelectedIds([]);
-          setSelectedLabelIds([]);
+          setSelectedIds([]); setSelectedLabelIds([]);
           setIsPanning(true);
           panStartRef.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
           return;
@@ -893,10 +647,7 @@
             return pt.gx >= it.x && pt.gx < it.x + s && pt.gy >= it.y && pt.gy < it.y + s;
           });
           if (hit) {
-            updateCurrentData((prev) => ({
-              ...prev,
-              items: prev.items.filter((i) => i.id !== hit.id),
-            }));
+            updateCurrentData((prev) => ({ ...prev, items: prev.items.filter((i) => i.id !== hit.id) }));
             setSelectedIds((prev) => prev.filter((id) => id !== hit.id));
           }
           return;
@@ -904,10 +655,8 @@
 
         const bType = BUILDING_TYPES[activeTool];
         if (!bType) return;
-
         const px = Math.min(gridSize - bType.size, pt.gx);
         const py = Math.min(gridSize - bType.size, pt.gy);
-
         if (!checkCollision(px, py, bType.size)) {
           let initialName = bType.isCity ? '' : bType.shortLabel;
           const prevIdx = assignIndex;
@@ -917,15 +666,8 @@
           }
           const newId = `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
           pushHistorySnapshot(prevIdx);
-          updateCurrentData(
-            (prev) => ({
-              ...prev,
-              items: [...prev.items, { id: newId, type: bType.id, x: px, y: py, name: initialName }],
-            }),
-            false
-          );
-          setSelectedIds([newId]);
-          setSelectedLabelIds([]);
+          updateCurrentData((prev) => ({ ...prev, items: [...prev.items, { id: newId, type: bType.id, x: px, y: py, name: initialName }] }), false);
+          setSelectedIds([newId]); setSelectedLabelIds([]);
         }
       };
 
@@ -935,20 +677,34 @@
       };
 
       const handleItemMouseDown = (e, item) => {
+        if (activeTool === 'draw_pen' || activeTool === 'draw_line') return;
         e.stopPropagation();
+
+        if (activeTool === 'paint') {
+          if (BUILDING_TYPES[item.type]?.isCity) {
+            paintSnapshotTakenRef.current = false;
+            paintedIdsRef.current.clear();
+            setIsPaintingCities(true);
+            if (item.type !== paintRole) {
+              pushHistorySnapshot();
+              paintSnapshotTakenRef.current = true;
+              updateCurrentData((prev) => ({
+                ...prev,
+                items: prev.items.map((it) => (it.id === item.id ? { ...it, type: paintRole } : it)),
+              }), false);
+            }
+          }
+          return;
+        }
+
         if (activeTool === 'erase') {
-          updateCurrentData((prev) => ({
-            ...prev,
-            items: prev.items.filter((i) => i.id !== item.id),
-          }));
+          updateCurrentData((prev) => ({ ...prev, items: prev.items.filter((i) => i.id !== item.id) }));
           setSelectedIds((prev) => prev.filter((id) => id !== item.id));
           return;
         }
 
         if (e.shiftKey) {
-          setSelectedIds((prev) =>
-            prev.includes(item.id) ? prev.filter((id) => id !== item.id) : [...prev, item.id]
-          );
+          setSelectedIds((prev) => (prev.includes(item.id) ? prev.filter((id) => id !== item.id) : [...prev, item.id]));
           return;
         }
 
@@ -961,60 +717,33 @@
           setSelectedLabelIds(nextSelectedLabelIds);
         }
 
-        // 連続割当モード中のクリック（履歴＆インデックス連動）
         if (isAssignMode && BUILDING_TYPES[item.type]?.isCity && rosterList[assignIndex]) {
           const nextName = rosterList[assignIndex];
           pushHistorySnapshot(assignIndex);
-          updateCurrentData(
-            (prev) => ({
-              ...prev,
-              items: prev.items.map((it) => (it.id === item.id ? { ...it, name: nextName } : it)),
-            }),
-            false
-          );
+          updateCurrentData((prev) => ({ ...prev, items: prev.items.map((it) => (it.id === item.id ? { ...it, name: nextName } : it)) }), false);
           setAssignIndex((prev) => Math.min(rosterList.length, prev + 1));
           return;
         }
 
         const pt = getLocalPointFromClient(e.clientX, e.clientY);
         if (!pt) return;
-
-        const origItems = items
-          .filter((it) => nextSelectedIds.includes(it.id))
-          .map((it) => ({ id: it.id, type: it.type, x: it.x, y: it.y }));
-        const origLabels = labels
-          .filter((l) => nextSelectedLabelIds.includes(l.id))
-          .map((l) => ({ id: l.id, x: l.x, y: l.y }));
-
-        setGroupDragState({
-          startLocalX: pt.localX,
-          startLocalY: pt.localY,
-          lastDx: 0,
-          lastDy: 0,
-          hasMoved: false,
-          origItems,
-          origLabels,
-        });
+        const origItems = items.filter((it) => nextSelectedIds.includes(it.id)).map((it) => ({ id: it.id, type: it.type, x: it.x, y: it.y }));
+        const origLabels = labels.filter((l) => nextSelectedLabelIds.includes(l.id)).map((l) => ({ id: l.id, x: l.x, y: l.y }));
+        setGroupDragState({ startLocalX: pt.localX, startLocalY: pt.localY, lastDx: 0, lastDy: 0, hasMoved: false, origItems, origLabels });
       };
 
       const handleLabelMouseDown = (e, lbl) => {
+        if (activeTool === 'draw_pen' || activeTool === 'draw_line') return;
         e.stopPropagation();
         if (activeTool === 'erase') {
-          updateCurrentData((prev) => ({
-            ...prev,
-            labels: prev.labels.filter((l) => l.id !== lbl.id),
-          }));
+          updateCurrentData((prev) => ({ ...prev, labels: prev.labels.filter((l) => l.id !== lbl.id) }));
           setSelectedLabelIds((prev) => prev.filter((id) => id !== lbl.id));
           return;
         }
-
         if (e.shiftKey) {
-          setSelectedLabelIds((prev) =>
-            prev.includes(lbl.id) ? prev.filter((id) => id !== lbl.id) : [...prev, lbl.id]
-          );
+          setSelectedLabelIds((prev) => (prev.includes(lbl.id) ? prev.filter((id) => id !== lbl.id) : [...prev, lbl.id]));
           return;
         }
-
         let nextSelectedIds = selectedIds;
         let nextSelectedLabelIds = selectedLabelIds;
         if (!selectedLabelIds.includes(lbl.id)) {
@@ -1023,65 +752,56 @@
           setSelectedIds(nextSelectedIds);
           setSelectedLabelIds(nextSelectedLabelIds);
         }
-
         const pt = getLocalPointFromClient(e.clientX, e.clientY);
         if (!pt) return;
-
-        const origItems = items
-          .filter((it) => nextSelectedIds.includes(it.id))
-          .map((it) => ({ id: it.id, type: it.type, x: it.x, y: it.y }));
-        const origLabels = labels
-          .filter((l) => nextSelectedLabelIds.includes(l.id))
-          .map((l) => ({ id: l.id, x: l.x, y: l.y }));
-
-        setGroupDragState({
-          startLocalX: pt.localX,
-          startLocalY: pt.localY,
-          lastDx: 0,
-          lastDy: 0,
-          hasMoved: false,
-          origItems,
-          origLabels,
-        });
+        const origItems = items.filter((it) => nextSelectedIds.includes(it.id)).map((it) => ({ id: it.id, type: it.type, x: it.x, y: it.y }));
+        const origLabels = labels.filter((l) => nextSelectedLabelIds.includes(l.id)).map((l) => ({ id: l.id, x: l.x, y: l.y }));
+        setGroupDragState({ startLocalX: pt.localX, startLocalY: pt.localY, lastDx: 0, lastDy: 0, hasMoved: false, origItems, origLabels });
       };
 
-      const addNewLabel = () => {
+      const addNewLabel = (sizeKey = 'lg') => {
         const center = Math.floor(gridSize / 2);
         const newLbl = {
           id: `lbl_${Date.now()}`,
           x: center,
-          y: Math.max(2, center - 8),
-          text: appMode === 'castle' ? '王城・砲台担当' : '集結エリア',
-          color: 'red',
+          y: Math.max(4, center - 10),
+          text: sizeKey === 'xl' ? 'MRK 区画' : appMode === 'castle' ? '王城・砲台担当' : '集結エリア',
+          color: appMode === 'castle' ? 'blue' : 'red',
+          size: sizeKey,
         };
-        updateCurrentData((prev) => ({
-          ...prev,
-          labels: [...prev.labels, newLbl],
-        }));
+        updateCurrentData((prev) => ({ ...prev, labels: [...prev.labels, newLbl] }));
         setSelectedLabelIds([newLbl.id]);
         setSelectedIds([]);
       };
 
-      // キーボードショートカット（Ctrl+Z / Ctrl+Y / Delete）
+      const setSelectedLabelsSize = (sizeKey) => {
+        const targetSet = new Set(selectedLabelIds);
+        if (targetSet.size === 0) return;
+        updateCurrentData((prev) => ({ ...prev, labels: prev.labels.map((l) => (targetSet.has(l.id) ? { ...l, size: sizeKey } : l)) }));
+      };
+
+      const setSelectedItemsType = (targetType) => {
+        const targetSet = new Set(selectedIds);
+        if (targetSet.size === 0) return;
+        updateCurrentData((prev) => ({
+          ...prev,
+          items: prev.items.map((it) => (targetSet.has(it.id) && BUILDING_TYPES[it.type]?.isCity ? { ...it, type: targetType } : it)),
+        }));
+      };
+
+      const clearAllRedStrokes = () => {
+        if (strokes.length === 0) return;
+        updateCurrentData((prev) => ({ ...prev, strokes: [] }));
+      };
+
       useEffect(() => {
         const handleKeyDown = (e) => {
           const isInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-
           if ((e.ctrlKey || e.metaKey) && !isInput) {
-            if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
-              e.preventDefault();
-              handleUndo();
-              return;
-            }
-            if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) {
-              e.preventDefault();
-              handleRedo();
-              return;
-            }
+            if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); handleUndo(); return; }
+            if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); handleRedo(); return; }
           }
-
           if (isInput) return;
-
           if ((e.key === 'Delete' || e.key === 'Backspace') && totalSelectedCount > 0) {
             const delItemSet = new Set(selectedIds);
             const delLabelSet = new Set(selectedLabelIds);
@@ -1090,63 +810,34 @@
               items: prev.items.filter((i) => !delItemSet.has(i.id)),
               labels: prev.labels.filter((l) => !delLabelSet.has(l.id)),
             }));
-            setSelectedIds([]);
-            setSelectedLabelIds([]);
+            setSelectedIds([]); setSelectedLabelIds([]);
           }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-      }, [
-        selectedIds,
-        selectedLabelIds,
-        totalSelectedCount,
-        updateCurrentData,
-        handleUndo,
-        handleRedo,
-      ]);
+      }, [selectedIds, selectedLabelIds, totalSelectedCount, updateCurrentData, handleUndo, handleRedo]);
 
       const centerAllItems = () => {
         if (items.length === 0 && labels.length === 0) return;
-        let minX = Infinity,
-          minY = Infinity,
-          maxX = -Infinity,
-          maxY = -Infinity;
-
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         items.forEach((it) => {
           const s = BUILDING_TYPES[it.type]?.size || 1;
-          minX = Math.min(minX, it.x);
-          minY = Math.min(minY, it.y);
-          maxX = Math.max(maxX, it.x + s);
-          maxY = Math.max(maxY, it.y + s);
+          minX = Math.min(minX, it.x); minY = Math.min(minY, it.y);
+          maxX = Math.max(maxX, it.x + s); maxY = Math.max(maxY, it.y + s);
         });
         labels.forEach((l) => {
-          minX = Math.min(minX, l.x);
-          minY = Math.min(minY, l.y);
-          maxX = Math.max(maxX, l.x + 1);
-          maxY = Math.max(maxY, l.y + 1);
+          minX = Math.min(minX, l.x); minY = Math.min(minY, l.y);
+          maxX = Math.max(maxX, l.x + 1); maxY = Math.max(maxY, l.y + 1);
         });
-
-        const curCenterX = Math.round((minX + maxX) / 2);
-        const curCenterY = Math.round((minY + maxY) / 2);
-        const targetCenter = Math.floor(gridSize / 2);
-        const dx = targetCenter - curCenterX;
-        const dy = targetCenter - curCenterY;
-
+        const dx = Math.floor(gridSize / 2) - Math.round((minX + maxX) / 2);
+        const dy = Math.floor(gridSize / 2) - Math.round((minY + maxY) / 2);
         updateCurrentData((prev) => ({
           ...prev,
           items: prev.items.map((it) => {
             const s = BUILDING_TYPES[it.type]?.size || 1;
-            return {
-              ...it,
-              x: Math.max(0, Math.min(gridSize - s, it.x + dx)),
-              y: Math.max(0, Math.min(gridSize - s, it.y + dy)),
-            };
+            return { ...it, x: Math.max(0, Math.min(gridSize - s, it.x + dx)), y: Math.max(0, Math.min(gridSize - s, it.y + dy)) };
           }),
-          labels: prev.labels.map((l) => ({
-            ...l,
-            x: Math.max(0, Math.min(gridSize - 1, l.x + dx)),
-            y: Math.max(0, Math.min(gridSize - 1, l.y + dy)),
-          })),
+          labels: prev.labels.map((l) => ({ ...l, x: Math.max(0, Math.min(gridSize - 1, l.x + dx)), y: Math.max(0, Math.min(gridSize - 1, l.y + dy)) })),
         }));
       };
 
@@ -1155,246 +846,152 @@
         const s = BUILDING_TYPES[singleSelectedItem.type].size;
         const cx = singleSelectedItem.x + s / 2;
         const cy = singleSelectedItem.y + s / 2;
-
-        const targets =
-          appMode === 'bear'
-            ? items.filter((i) => i.type === 'trap1' || i.type === 'trap2')
-            : items.filter((i) => i.type === 'sun_castle' || i.type.startsWith('turret_'));
-
+        const targets = appMode === 'bear' ? items.filter((i) => i.type === 'trap1' || i.type === 'trap2') : items.filter((i) => i.type === 'sun_castle' || i.type.startsWith('turret_'));
         return targets.map((t) => {
           const ts = BUILDING_TYPES[t.type].size;
-          const tx = t.x + ts / 2;
-          const ty = t.y + ts / 2;
-          const dist = Math.round(Math.hypot(cx - tx, cy - ty) * 10) / 10;
-          return { label: t.name || BUILDING_TYPES[t.type].shortLabel, dist };
+          return { label: t.name || BUILDING_TYPES[t.type].shortLabel, dist: Math.round(Math.hypot(cx - (t.x + ts / 2), cy - (t.y + ts / 2)) * 10) / 10 };
         });
       }, [singleSelectedItem, items, appMode]);
 
-      // --- 高画質PNG画像書き出し ---
-      const exportAsPng = () => {
-        const scale = 2;
-        const pad = 48;
-        const rawW = mapPixelSize;
-        const rotW = isDiamondView ? Math.ceil(rawW * Math.SQRT2) : rawW;
-        const canvasSize = (rotW + pad * 2) * scale;
+      const guideStrokeColor = guideStyle === 'red_dashed' ? '#ef4444' : '#1e293b';
+      const guideDashArray = guideStyle === 'black_solid' ? undefined : '10 6';
 
+      const exportAsPng = () => {
+        const scale = 2, pad = 64, rawW = mapPixelSize;
+        const rotW = isDiamondView ? Math.ceil(rawW * Math.SQRT2) : rawW;
+        const totalLogical = rotW + pad * 2;
         const canvas = document.createElement('canvas');
-        canvas.width = canvasSize;
-        canvas.height = canvasSize;
+        canvas.width = totalLogical * scale;
+        canvas.height = totalLogical * scale;
         const ctx = canvas.getContext('2d');
         ctx.scale(scale, scale);
-
-        const totalLogical = rotW + pad * 2;
         ctx.fillStyle = isDarkTheme ? '#0f172a' : '#ffffff';
         ctx.fillRect(0, 0, totalLogical, totalLogical);
-
         ctx.save();
         ctx.translate(totalLogical / 2, totalLogical / 2);
-        if (isDiamondView) {
-          ctx.rotate(Math.PI / 4);
-        }
+        if (isDiamondView) ctx.rotate(Math.PI / 4);
         ctx.translate(-rawW / 2, -rawW / 2);
 
-        // 王城決戦モード：レッドゾーン（外側8マス）＋ 進入不可エリア（中央12×12）
         if (appMode === 'castle' && showRedZone) {
           ctx.save();
           ctx.fillStyle = isDarkTheme ? 'rgba(244, 63, 94, 0.16)' : 'rgba(244, 63, 94, 0.08)';
           ctx.beginPath();
-          ctx.rect(
-            RED_ZONE_START * CELL_PX,
-            RED_ZONE_START * CELL_PX,
-            RED_ZONE_SIZE * CELL_PX,
-            RED_ZONE_SIZE * CELL_PX
-          );
+          ctx.rect(RED_ZONE_START * CELL_PX, RED_ZONE_START * CELL_PX, RED_ZONE_SIZE * CELL_PX, RED_ZONE_SIZE * CELL_PX);
           ctx.moveTo(NO_ENTRY_START * CELL_PX, NO_ENTRY_START * CELL_PX);
           ctx.lineTo(NO_ENTRY_START * CELL_PX, (NO_ENTRY_START + NO_ENTRY_SIZE) * CELL_PX);
-          ctx.lineTo(
-            (NO_ENTRY_START + NO_ENTRY_SIZE) * CELL_PX,
-            (NO_ENTRY_START + NO_ENTRY_SIZE) * CELL_PX
-          );
+          ctx.lineTo((NO_ENTRY_START + NO_ENTRY_SIZE) * CELL_PX, (NO_ENTRY_START + NO_ENTRY_SIZE) * CELL_PX);
           ctx.lineTo((NO_ENTRY_START + NO_ENTRY_SIZE) * CELL_PX, NO_ENTRY_START * CELL_PX);
           ctx.closePath();
           ctx.fill();
-
           ctx.strokeStyle = isDarkTheme ? 'rgba(251, 113, 133, 0.55)' : 'rgba(225, 29, 72, 0.45)';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([6, 4]);
-          ctx.strokeRect(
-            RED_ZONE_START * CELL_PX,
-            RED_ZONE_START * CELL_PX,
-            RED_ZONE_SIZE * CELL_PX,
-            RED_ZONE_SIZE * CELL_PX
-          );
+          ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+          ctx.strokeRect(RED_ZONE_START * CELL_PX, RED_ZONE_START * CELL_PX, RED_ZONE_SIZE * CELL_PX, RED_ZONE_SIZE * CELL_PX);
           ctx.restore();
-
           ctx.save();
           ctx.fillStyle = isDarkTheme ? 'rgba(148, 163, 184, 0.18)' : 'rgba(100, 116, 139, 0.12)';
-          ctx.fillRect(
-            NO_ENTRY_START * CELL_PX,
-            NO_ENTRY_START * CELL_PX,
-            NO_ENTRY_SIZE * CELL_PX,
-            NO_ENTRY_SIZE * CELL_PX
-          );
+          ctx.fillRect(NO_ENTRY_START * CELL_PX, NO_ENTRY_START * CELL_PX, NO_ENTRY_SIZE * CELL_PX, NO_ENTRY_SIZE * CELL_PX);
           ctx.strokeStyle = isDarkTheme ? 'rgba(148, 163, 184, 0.65)' : 'rgba(71, 85, 105, 0.55)';
           ctx.lineWidth = 2.5;
-          ctx.strokeRect(
-            NO_ENTRY_START * CELL_PX,
-            NO_ENTRY_START * CELL_PX,
-            NO_ENTRY_SIZE * CELL_PX,
-            NO_ENTRY_SIZE * CELL_PX
-          );
+          ctx.strokeRect(NO_ENTRY_START * CELL_PX, NO_ENTRY_START * CELL_PX, NO_ENTRY_SIZE * CELL_PX, NO_ENTRY_SIZE * CELL_PX);
           ctx.restore();
         }
 
-        // グリッド線
         ctx.strokeStyle = isDarkTheme ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.42)';
         ctx.lineWidth = 1;
         for (let i = 0; i <= gridSize; i++) {
-          ctx.beginPath();
-          ctx.moveTo(i * CELL_PX, 0);
-          ctx.lineTo(i * CELL_PX, rawW);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(0, i * CELL_PX);
-          ctx.lineTo(rawW, i * CELL_PX);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(i * CELL_PX, 0); ctx.lineTo(i * CELL_PX, rawW); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * CELL_PX); ctx.lineTo(rawW, i * CELL_PX); ctx.stroke();
         }
 
-        // 本部(15×15)・旗(7×7)の領地枠線
         if (appMode === 'bear' && showTerritoryArea) {
-          items
-            .filter((i) => i.type === 'flag')
-            .forEach((f) => {
-              const rx = (f.x - 3) * CELL_PX;
-              const ry = (f.y - 3) * CELL_PX;
-              const rw = 7 * CELL_PX;
-              ctx.fillStyle = isDarkTheme ? 'rgba(56, 189, 248, 0.08)' : 'rgba(14, 165, 233, 0.06)';
-              ctx.fillRect(rx, ry, rw, rw);
-              ctx.save();
-              ctx.strokeStyle = isDarkTheme ? 'rgba(56, 189, 248, 0.8)' : 'rgba(2, 132, 199, 0.72)';
-              ctx.lineWidth = 2;
-              ctx.setLineDash([6, 4]);
-              ctx.strokeRect(rx, ry, rw, rw);
-              ctx.restore();
-            });
-
-          items
-            .filter((i) => i.type === 'hq')
-            .forEach((h) => {
-              const rx = (h.x - 6) * CELL_PX;
-              const ry = (h.y - 6) * CELL_PX;
-              const rw = 15 * CELL_PX;
-              ctx.fillStyle = isDarkTheme ? 'rgba(37, 99, 235, 0.12)' : 'rgba(37, 99, 235, 0.08)';
-              ctx.fillRect(rx, ry, rw, rw);
-              ctx.save();
-              ctx.strokeStyle = isDarkTheme ? 'rgba(96, 165, 250, 0.9)' : 'rgba(29, 78, 216, 0.85)';
-              ctx.lineWidth = 2.8;
-              ctx.strokeRect(rx, ry, rw, rw);
-              ctx.restore();
-            });
+          items.filter((i) => i.type === 'flag').forEach((f) => {
+            const rx = (f.x - 3) * CELL_PX, ry = (f.y - 3) * CELL_PX, rw = 7 * CELL_PX;
+            ctx.fillStyle = isDarkTheme ? 'rgba(56, 189, 248, 0.08)' : 'rgba(14, 165, 233, 0.06)';
+            ctx.fillRect(rx, ry, rw, rw);
+            ctx.save(); ctx.strokeStyle = isDarkTheme ? 'rgba(56, 189, 248, 0.8)' : 'rgba(2, 132, 199, 0.72)';
+            ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(rx, ry, rw, rw); ctx.restore();
+          });
+          items.filter((i) => i.type === 'hq').forEach((h) => {
+            const rx = (h.x - 6) * CELL_PX, ry = (h.y - 6) * CELL_PX, rw = 15 * CELL_PX;
+            ctx.fillStyle = isDarkTheme ? 'rgba(37, 99, 235, 0.12)' : 'rgba(37, 99, 235, 0.08)';
+            ctx.fillRect(rx, ry, rw, rw);
+            ctx.save(); ctx.strokeStyle = isDarkTheme ? 'rgba(96, 165, 250, 0.9)' : 'rgba(29, 78, 216, 0.85)';
+            ctx.lineWidth = 2.8; ctx.strokeRect(rx, ry, rw, rw); ctx.restore();
+          });
         }
 
-        // 対角ガイド線
-        if (appMode === 'castle' && showSvSLine) {
+        if (appMode === 'castle' && guideAxis !== 'none') {
           ctx.save();
-          ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = 3;
-          ctx.setLineDash([8, 6]);
-          ctx.beginPath();
-          ctx.moveTo(0, rawW);
-          ctx.lineTo(rawW, 0);
-          ctx.stroke();
+          ctx.strokeStyle = guideStrokeColor;
+          ctx.lineWidth = guideStyle === 'black_solid' ? 1.5 : 2;
+          if (guideDashArray) ctx.setLineDash([10, 6]);
+          if (guideAxis === 'v' || guideAxis === 'both') {
+            ctx.beginPath(); ctx.moveTo(0, rawW); ctx.lineTo(rawW, 0); ctx.stroke();
+          }
+          if (guideAxis === 'h' || guideAxis === 'both') {
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rawW, rawW); ctx.stroke();
+          }
           ctx.restore();
         }
 
-        // 施設・都市描画
         items.forEach((it) => {
           const def = BUILDING_TYPES[it.type];
           if (!def) return;
-          const bx = it.x * CELL_PX;
-          const by = it.y * CELL_PX;
-          const bw = def.size * CELL_PX;
-
-          ctx.fillStyle = def.bg;
-          ctx.fillRect(bx + 1.5, by + 1.5, bw - 3, bw - 3);
-
-          ctx.strokeStyle = def.border;
-          ctx.lineWidth = def.size >= 3 ? 2.5 : 1.8;
+          const bx = it.x * CELL_PX, by = it.y * CELL_PX, bw = def.size * CELL_PX;
+          ctx.fillStyle = def.bg; ctx.fillRect(bx + 1.5, by + 1.5, bw - 3, bw - 3);
+          ctx.strokeStyle = def.border; ctx.lineWidth = def.size >= 3 ? 2.5 : 1.8;
           ctx.strokeRect(bx + 1.5, by + 1.5, bw - 3, bw - 3);
-
-          const labelText = it.name || '';
-          if (labelText) {
-            ctx.save();
-            ctx.translate(bx + bw / 2, by + bw / 2);
-            if (isDiamondView && uprightText) {
-              ctx.rotate(-Math.PI / 4);
-            }
+          if (it.name) {
+            ctx.save(); ctx.translate(bx + bw / 2, by + bw / 2);
+            if (isDiamondView && uprightText) ctx.rotate(-Math.PI / 4);
             ctx.fillStyle = def.text;
-            const fontSize =
-              def.size >= 6 ? 22 : def.size === 3 ? 16 : def.size === 2 ? 13.5 : 10;
-            ctx.font = `900 ${fontSize}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-
+            const fontSize = def.size >= 6 ? 22 : def.size === 3 ? 16 : def.size === 2 ? 13.5 : 10;
+            ctx.font = `900 ${fontSize}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             const maxChars = def.size >= 6 ? 7 : def.size === 3 ? 5 : def.size === 2 ? 5 : 3;
             const lines = [];
-            for (let c = 0; c < labelText.length; c += maxChars) {
-              lines.push(labelText.slice(c, c + maxChars));
-            }
+            for (let c = 0; c < it.name.length; c += maxChars) lines.push(it.name.slice(c, c + maxChars));
             const displayLines = lines.slice(0, 3);
             const lineHeight = fontSize * 1.12;
             const startY = -((displayLines.length - 1) * lineHeight) / 2;
-            displayLines.forEach((ln, idx) => {
-              ctx.fillText(ln, 0, startY + idx * lineHeight);
-            });
+            displayLines.forEach((ln, idx) => ctx.fillText(ln, 0, startY + idx * lineHeight));
             ctx.restore();
           }
         });
 
-        // エリア注釈ラベル
+        if (showRedStrokes && strokes.length > 0) {
+          ctx.save(); ctx.strokeStyle = '#ef4444'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          strokes.forEach((st) => {
+            ctx.lineWidth = st.width || 5;
+            if (st.mode === 'pen' && Array.isArray(st.points) && st.points.length >= 2) {
+              ctx.beginPath(); ctx.moveTo(st.points[0].x, st.points[0].y);
+              for (let i = 1; i < st.points.length; i++) ctx.lineTo(st.points[i].x, st.points[i].y);
+              ctx.stroke();
+            } else if (st.mode === 'line' && st.start && st.end) {
+              ctx.beginPath(); ctx.moveTo(st.start.x, st.start.y); ctx.lineTo(st.end.x, st.end.y); ctx.stroke();
+            }
+          });
+          ctx.restore();
+        }
+
         labels.forEach((lbl) => {
-          const lx = lbl.x * CELL_PX;
-          const ly = lbl.y * CELL_PX;
+          const lx = lbl.x * CELL_PX, ly = lbl.y * CELL_PX;
           const cObj = LABEL_COLORS.find((c) => c.id === lbl.color) || LABEL_COLORS[0];
-          ctx.save();
-          ctx.translate(lx, ly);
-          if (isDiamondView) {
-            ctx.rotate(-Math.PI / 4);
-          }
-          ctx.font = 'bold 15px sans-serif';
-          const textW = ctx.measureText(lbl.text).width;
-          const boxW = textW + 20;
-          const boxH = 28;
-
-          ctx.fillStyle = cObj.bg;
-          ctx.beginPath();
-          ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
-          ctx.fill();
-
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(lbl.text, 0, 1);
+          const sObj = LABEL_SIZES[lbl.size] || LABEL_SIZES.md;
+          ctx.save(); ctx.translate(lx, ly);
+          if (isDiamondView) ctx.rotate(-Math.PI / 4);
+          ctx.font = `900 ${sObj.fontSize}px sans-serif`;
+          const boxW = ctx.measureText(lbl.text).width + sObj.padX;
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+          ctx.fillStyle = cObj.bg; ctx.beginPath(); ctx.roundRect(-boxW / 2, -sObj.height / 2, boxW, sObj.height, sObj.radius); ctx.fill();
+          ctx.shadowColor = 'transparent'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = sObj.borderWidth; ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl.text, 0, 1);
           ctx.restore();
         });
 
         ctx.restore();
-
         ctx.fillStyle = isDarkTheme ? 'rgba(255,255,255,0.45)' : 'rgba(15,23,42,0.45)';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.textAlign = 'right';
-        const modeTitle = appMode === 'bear' ? '熊罠・同盟配置図' : '王城決戦・太陽城配置図';
-        ctx.fillText(
-          `WOS ${modeTitle} (${isDiamondView ? '斜めマップ' : '方眼'})`,
-          totalLogical - 14,
-          totalLogical - 12
-        );
-
+        ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(`WOS ${appMode === 'bear' ? '熊罠・同盟配置図' : '王城決戦・太陽城配置図'} (${isDiamondView ? '斜めマップ' : '方眼'})`, totalLogical - 14, totalLogical - 12);
         const link = document.createElement('a');
         link.download = `wos_${appMode}_${isDiamondView ? 'diamond' : 'grid'}.png`;
         link.href = canvas.toDataURL('image/png');
@@ -1402,9 +999,7 @@
       };
 
       const exportJson = () => {
-        const blob = new Blob([JSON.stringify({ bearData, castleData }, null, 2)], {
-          type: 'application/json',
-        });
+        const blob = new Blob([JSON.stringify({ bearData, castleData }, null, 2)], { type: 'application/json' });
         const link = document.createElement('a');
         link.download = 'wos_formations_all.json';
         link.href = URL.createObjectURL(blob);
@@ -1420,37 +1015,26 @@
             const parsed = JSON.parse(ev.target.result);
             pushHistorySnapshot();
             if (parsed.bearData && parsed.castleData) {
-              setBearData(parsed.bearData);
-              setCastleData(parsed.castleData);
+              setBearData(normalizeData(parsed.bearData));
+              setCastleData(normalizeData(parsed.castleData));
             } else if (Array.isArray(parsed)) {
               updateCurrentData((prev) => ({ ...prev, items: parsed }), false);
             }
-          } catch {
-            alert('JSONファイルの読み込みに失敗しました');
-          }
+          } catch { alert('JSONファイルの読み込みに失敗しました'); }
         };
         reader.readAsText(file);
         e.target.value = '';
       };
 
       const handleClearAll = () => {
-        if (items.length === 0 && labels.length === 0) return;
-        updateCurrentData(() => ({ items: [], labels: [] }));
-        setSelectedIds([]);
-        setSelectedLabelIds([]);
+        if (items.length === 0 && labels.length === 0 && strokes.length === 0) return;
+        updateCurrentData(() => ({ items: [], labels: [], strokes: [] }));
+        setSelectedIds([]); setSelectedLabelIds([]);
       };
 
       const clearAllCityNames = () => {
         pushHistorySnapshot(0);
-        updateCurrentData(
-          (prev) => ({
-            ...prev,
-            items: prev.items.map((it) =>
-              BUILDING_TYPES[it.type]?.isCity ? { ...it, name: '' } : it
-            ),
-          }),
-          false
-        );
+        updateCurrentData((prev) => ({ ...prev, items: prev.items.map((it) => (BUILDING_TYPES[it.type]?.isCity ? { ...it, name: '' } : it)) }), false);
         setAssignIndex(0);
       };
 
@@ -1458,176 +1042,146 @@
         if (rosterList.length === 0) return;
         let idx = 0;
         pushHistorySnapshot(assignIndex);
-        updateCurrentData(
-          (prev) => ({
-            ...prev,
-            items: prev.items.map((it) => {
-              if (BUILDING_TYPES[it.type]?.isCity && !it.name && idx < rosterList.length) {
-                const assigned = rosterList[idx++];
-                return { ...it, name: assigned };
-              }
-              return it;
-            }),
+        updateCurrentData((prev) => ({
+          ...prev,
+          items: prev.items.map((it) => {
+            if (BUILDING_TYPES[it.type]?.isCity && !it.name && idx < rosterList.length) return { ...it, name: rosterList[idx++] };
+            return it;
           }),
-          false
-        );
+        }), false);
       };
 
       const copyPlacedRoster = () => {
-        const lines = items
-          .filter((i) => BUILDING_TYPES[i.type]?.isCity && i.name)
-          .map((i) => `・${i.name} (${BUILDING_TYPES[i.type].shortLabel})`);
+        const lines = items.filter((i) => BUILDING_TYPES[i.type]?.isCity && i.name).map((i) => `・${i.name} (${BUILDING_TYPES[i.type].shortLabel})`);
         navigator.clipboard.writeText(lines.join('\n'));
         setCopiedRoster(true);
         setTimeout(() => setCopiedRoster(false), 2000);
       };
 
-      const availableBuildings = useMemo(
-        () => Object.values(BUILDING_TYPES).filter((b) => b.modes.includes(appMode)),
-        [appMode]
-      );
+      const chatFormattedText = useMemo(() => {
+        const modeLabel = appMode === 'castle' ? '王城戦 配置' : '熊罠 配置';
+        const header = chatTitle.trim() || `【${modeLabel}】`;
+        const lines = [header];
 
-      const cityCount = useMemo(
-        () => items.filter((i) => BUILDING_TYPES[i.type]?.isCity).length,
-        [items]
-      );
-      const namedCityCount = useMemo(
-        () => items.filter((i) => BUILDING_TYPES[i.type]?.isCity && i.name).length,
-        [items]
-      );
+        const dirOrder = ['北', '北東', '東', '南東', '南', '南西', '西', '北西', '中央'];
+        const grouped = new Map();
+        labels.forEach((lbl) => {
+          const dir = getDirectionFromCenter(lbl.x, lbl.y, gridSize, isDiamondView);
+          if (!grouped.has(dir)) grouped.set(dir, []);
+          grouped.get(dir).push(lbl.text);
+        });
+        const pickDir = (d) => (grouped.get(d) || []).join('/');
+
+if (chatFormat === 'diamond') {
+  const ne = pickDir('北東');
+  const nw = pickDir('北西');
+  const se = pickDir('南東');
+  const sw = pickDir('南西');
+  const center = pickDir('中央') || (appMode === 'castle' ? '城' : '罠');
+
+  lines.push('    N');
+  lines.push(`${nw ? nw + ' ' : ''}  ／  ＼${ne ? ' ' + ne : ''}`.trimStart());
+  lines.push(' ／     ＼');
+  lines.push(`W＿＿ ${center}＿＿E`);
+  lines.push(' ＼     ／');
+  lines.push(`${sw ? sw + ' ' : ''}  ＼  ／${se ? ' ' + se : ''}`.trimStart());
+  lines.push('    S');
+} else {
+  if (appMode === 'castle') {
+    const axisLabel = guideAxis === 'both' ? '縦横(南北/東西)' : guideAxis === 'v' ? '縦割(南北)' : guideAxis === 'h' ? '横割(東西)' : 'なし';
+    lines.push(`ガイド: ${axisLabel}${strokes.length > 0 ? ' / 区切り線あり' : ''}`);
+  } else if (strokes.length > 0) {
+    lines.push('区切り線あり');
+  }
+  if (grouped.size > 0) {
+    dirOrder.forEach((dir) => {
+      const list = grouped.get(dir);
+      if (list && list.length > 0) lines.push(`${dir}: ${list.join(' / ')}`);
+    });
+  } else {
+    lines.push('区画ラベル: 未設定');
+  }
+}
+        if (chatIncludeMembers) {
+          const namedCities = items.filter((i) => BUILDING_TYPES[i.type]?.isCity && i.name);
+          if (namedCities.length > 0) {
+            const byRole = new Map();
+            namedCities.forEach((c) => {
+              const role = BUILDING_TYPES[c.type]?.shortLabel || '都市';
+              if (!byRole.has(role)) byRole.set(role, []);
+              byRole.get(role).push(c.name);
+            });
+            lines.push('---');
+            byRole.forEach((names, role) => {
+              lines.push(`${role}: ${names.join('、')}`);
+            });
+          }
+        }
+
+        return lines.join('\n');
+      }, [appMode, chatTitle, chatFormat, guideAxis, strokes.length, labels, gridSize, isDiamondView, chatIncludeMembers, items]);
+
+      const handleCopyChat = () => {
+        navigator.clipboard.writeText(chatFormattedText);
+        setCopiedChat(true);
+        setTimeout(() => setCopiedChat(false), 2000);
+      };
+
+      const availableBuildings = useMemo(() => Object.values(BUILDING_TYPES).filter((b) => b.modes.includes(appMode)), [appMode]);
+      const cityCount = useMemo(() => items.filter((i) => BUILDING_TYPES[i.type]?.isCity).length, [items]);
+      const namedCityCount = useMemo(() => items.filter((i) => BUILDING_TYPES[i.type]?.isCity && i.name).length, [items]);
+      const selectedCityCount = useMemo(() => selectedIds.filter((id) => BUILDING_TYPES[items.find((i) => i.id === id)?.type]?.isCity).length, [selectedIds, items]);
 
       const bgMain = isDarkTheme ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900';
-      const bgPanel = isDarkTheme
-        ? 'bg-slate-900 border-slate-800'
-        : 'bg-white border-slate-200 shadow-sm';
+      const bgPanel = isDarkTheme ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
       const bgCanvasArea = isDarkTheme ? 'bg-slate-950' : 'bg-slate-50';
-      const bgBoard = isDarkTheme
-        ? 'bg-slate-900 border-slate-700'
-        : 'bg-white border-slate-300 shadow-xl';
+      const bgBoard = isDarkTheme ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300 shadow-xl';
 
       return (
         <div className={`flex flex-col h-screen w-full overflow-hidden select-none ${bgMain}`}>
-          {/* ヘッダーバー */}
-          <header
-            className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b z-20 ${bgPanel}`}
-          >
-            {/* 左側：モード切替タブ ＋ 元に戻す/やり直し */}
+          <header className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b z-20 ${bgPanel}`}>
             <div className="flex items-center gap-2">
-              <div
-                className={`flex items-center p-1 rounded-xl border ${
-                  isDarkTheme ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
-                }`}
-              >
-                <button
-                  onClick={() => handleSwitchMode('bear')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                    appMode === 'bear'
-                      ? 'bg-amber-500 text-slate-950 shadow'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
+              <div className={`flex items-center p-1 rounded-xl border ${isDarkTheme ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'}`}>
+                <button onClick={() => handleSwitchMode('bear')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${appMode === 'bear' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-500 hover:text-slate-800'}`}>
                   <Icons.Shield size={14} /> 🐻 熊罠 ({BEAR_GRID}×{BEAR_GRID})
                 </button>
-                <button
-                  onClick={() => handleSwitchMode('castle')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                    appMode === 'castle'
-                      ? 'bg-sky-600 text-white shadow'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
+                <button onClick={() => handleSwitchMode('castle')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${appMode === 'castle' ? 'bg-sky-600 text-white shadow' : 'text-slate-500 hover:text-slate-800'}`}>
                   <Icons.Crown size={14} /> 👑 王城 ({CASTLE_GRID}×{CASTLE_GRID})
                 </button>
               </div>
-
-              {/* 元に戻す・やり直しボタン */}
               <div className="flex items-center gap-1">
-                <button
-                  onClick={handleUndo}
-                  disabled={currentHistory.past.length === 0}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${
-                    currentHistory.past.length === 0
-                      ? 'opacity-40 cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
-                      : isDarkTheme
-                      ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-amber-300'
-                      : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-800 shadow-sm'
-                  }`}
-                  title="直前の操作を取り消す (Ctrl+Z)"
-                >
+                <button onClick={handleUndo} disabled={currentHistory.past.length === 0} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${currentHistory.past.length === 0 ? 'opacity-40 cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400' : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-800 shadow-sm'}`}>
                   <Icons.Undo size={14} /> 元に戻す
                 </button>
-                <button
-                  onClick={handleRedo}
-                  disabled={currentHistory.future.length === 0}
-                  className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold border transition ${
-                    currentHistory.future.length === 0
-                      ? 'opacity-40 cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
-                      : isDarkTheme
-                      ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-                      : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
-                  }`}
-                  title="取り消した操作をやり直す (Ctrl+Y)"
-                >
+                <button onClick={handleRedo} disabled={currentHistory.future.length === 0} className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold border transition ${currentHistory.future.length === 0 ? 'opacity-40 cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400' : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'}`}>
                   <Icons.Redo size={14} />
                 </button>
               </div>
-
-              <span
-                className={`hidden 2xl:inline-block text-[11px] font-semibold px-2 py-0.5 rounded border ${
-                  isDarkTheme
-                    ? 'bg-slate-800 text-slate-300 border-slate-700'
-                    : 'bg-slate-100 text-slate-600 border-slate-200'
-                }`}
-              >
+              <span className={`hidden 2xl:inline-block text-[11px] font-semibold px-2 py-0.5 rounded border ${isDarkTheme ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                 都市枠: {namedCityCount} / {cityCount} 名
               </span>
             </div>
 
-            {/* 中央：方眼 ⇔ 斜めビュー切替 */}
             <div className="flex items-center gap-2">
-              <div
-                className={`flex items-center p-1 rounded-xl border ${
-                  isDarkTheme ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
-                }`}
-              >
-                <button
-                  onClick={() => setIsDiamondView(false)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                    !isDiamondView
-                      ? 'bg-slate-800 text-white shadow'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
+              <div className={`flex items-center p-1 rounded-xl border ${isDarkTheme ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'}`}>
+                <button onClick={() => setIsDiamondView(false)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${!isDiamondView ? 'bg-slate-800 text-white shadow' : 'text-slate-500 hover:text-slate-800'}`}>
                   <Icons.Grid size={14} /> 方眼編集
                 </button>
-                <button
-                  onClick={() => setIsDiamondView(true)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                    isDiamondView
-                      ? 'bg-amber-500 text-slate-950 shadow'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
+                <button onClick={() => setIsDiamondView(true)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${isDiamondView ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-500 hover:text-slate-800'}`}>
                   <Icons.Diamond size={14} /> 斜めビュー (45°)
                 </button>
               </div>
-
               {isDiamondView && (
-                <button
-                  onClick={() => setUprightText(!uprightText)}
-                  className={`px-2 py-1.5 rounded-lg text-xs font-medium border transition ${
-                    uprightText
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                      : 'bg-white border-slate-300 text-slate-600'
-                  }`}
-                >
+                <button onClick={() => setUprightText(!uprightText)} className={`px-2 py-1.5 rounded-lg text-xs font-medium border transition ${uprightText ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-white border-slate-300 text-slate-600'}`}>
                   文字正立: {uprightText ? 'ON' : 'OFF'}
                 </button>
               )}
             </div>
 
-            {/* 右側：テンプレート・全削除・保存 */}
             <div className="flex items-center gap-1.5">
+              <button onClick={() => setShowChatModal(true)} className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg shadow">
+                <Icons.Chat size={14} /> チャット変換
+              </button>
               <select
                 onChange={(e) => {
                   const v = e.target.value;
@@ -1638,20 +1192,13 @@
                   if (v === 'castle_base') setCastleData(createCastleTemplateBaseOnly());
                   if (v === 'castle_full') setCastleData(createCastleTemplateFull());
                   if (v === 'castle_half') setCastleData(createCastleTemplateHalf());
-                  setSelectedIds([]);
-                  setSelectedLabelIds([]);
+                  setSelectedIds([]); setSelectedLabelIds([]);
                   e.target.value = '';
                 }}
                 defaultValue=""
-                className={`text-xs border rounded-lg px-2 py-1.5 focus:outline-none cursor-pointer font-medium ${
-                  isDarkTheme
-                    ? 'bg-slate-800 border-slate-700 text-slate-200'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                }`}
+                className={`text-xs border rounded-lg px-2 py-1.5 cursor-pointer font-medium ${isDarkTheme ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'}`}
               >
-                <option value="" disabled>
-                  白紙テンプレート読込...
-                </option>
+                <option value="" disabled>テンプレート読込...</option>
                 {appMode === 'bear' ? (
                   <>
                     <option value="bear_a">熊罠1: 円形集中配置（都市白紙）</option>
@@ -1659,951 +1206,477 @@
                   </>
                 ) : (
                   <>
-                    <option value="castle_base">王城1: 太陽城＆4砲台のみ（中央12×12）</option>
-                    <option value="castle_full">王城2: 全周囲360°白紙都市枠（全域）</option>
-                    <option value="castle_half">王城3: 片面エリア集中配置（都市白紙）</option>
+                    <option value="castle_base">王城1: 太陽城＆4砲台のみ</option>
+                    <option value="castle_full">王城2: 全周囲360°白紙都市枠</option>
+                    <option value="castle_half">王城3: 片面エリア集中配置</option>
                   </>
                 )}
               </select>
-
-              <button
-                onClick={centerAllItems}
-                className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition ${
-                  isDarkTheme
-                    ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-sky-300'
-                    : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-700'
-                }`}
-                title="配置全体をマップの中央に揃える"
-              >
+              <button onClick={centerAllItems} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-700">
                 <Icons.Center size={13} /> 中央寄せ
               </button>
-
-              <button
-                onClick={clearAllCityNames}
-                className={`px-2 py-1.5 rounded-lg text-xs border transition ${
-                  isDarkTheme
-                    ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-                    : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
-                }`}
-                title="枠を残したまま都市の名前だけ消去"
-              >
-                名前クリア
-              </button>
-
-              <button
-                onClick={handleClearAll}
-                className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold border transition ${
-                  isDarkTheme
-                    ? 'bg-rose-950/70 hover:bg-rose-900 border-rose-800 text-rose-300'
-                    : 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-600'
-                }`}
-                title="配置したアイテムをすべて消去して白紙に戻す"
-              >
+              <button onClick={clearAllCityNames} className="px-2 py-1.5 rounded-lg text-xs border bg-white hover:bg-slate-50 border-slate-300 text-slate-700">名前クリア</button>
+              <button onClick={handleClearAll} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold border bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-600">
                 <Icons.Trash size={13} /> 全削除
               </button>
-
-              <button
-                onClick={() => setIsDarkTheme(!isDarkTheme)}
-                className={`p-1.5 rounded-lg border transition ${
-                  isDarkTheme
-                    ? 'bg-slate-800 border-slate-700 text-amber-300'
-                    : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
-                }`}
-                title="背景テーマ切替（白背景 / ダーク）"
-              >
+              <button onClick={() => setIsDarkTheme(!isDarkTheme)} className="p-1.5 rounded-lg border bg-white border-slate-300 text-slate-600">
                 {isDarkTheme ? <Icons.Sun size={15} /> : <Icons.Moon size={15} />}
               </button>
-
-              <button
-                onClick={exportAsPng}
-                className="flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-2.5 py-1.5 rounded-lg shadow transition"
-              >
+              <button onClick={exportAsPng} className="flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-2.5 py-1.5 rounded-lg shadow">
                 <Icons.Download size={14} /> 画像保存
               </button>
-
-              <button
-                onClick={exportJson}
-                className={`px-2 py-1.5 rounded-lg text-xs border transition ${
-                  isDarkTheme
-                    ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-                    : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
-                }`}
-                title="両モードの配置データをJSON保存"
-              >
-                JSON
-              </button>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className={`px-2 py-1.5 rounded-lg text-xs border transition ${
-                  isDarkTheme
-                    ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-                    : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
-                }`}
-              >
-                読込
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={importJson}
-                className="hidden"
-              />
+              <button onClick={exportJson} className="px-2 py-1.5 rounded-lg text-xs border bg-white border-slate-300 text-slate-700">JSON</button>
+              <button onClick={() => fileInputRef.current?.click()} className="px-2 py-1.5 rounded-lg text-xs border bg-white border-slate-300 text-slate-700">読込</button>
+              <input ref={fileInputRef} type="file" accept=".json" onChange={importJson} className="hidden" />
             </div>
           </header>
 
-          {/* メイン領域 */}
           <div className="flex flex-1 overflow-hidden">
-            {/* 左サイドバー：パレット */}
             <aside className={`w-64 shrink-0 border-r flex flex-col overflow-y-auto p-3 gap-3.5 z-10 ${bgPanel}`}>
-              {/* 操作ツール */}
               <div>
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  基本操作ツール
-                </h2>
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">基本操作・まとめ塗り</h2>
                 <div className="flex flex-col gap-1.5">
                   <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      onClick={() => setActiveTool('select')}
-                      className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold border transition ${
-                        activeTool === 'select'
-                          ? 'bg-sky-600 border-sky-500 text-white'
-                          : isDarkTheme
-                          ? 'bg-slate-800 border-slate-700 text-slate-300'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
+                    <button onClick={() => setActiveTool('select')} className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold border transition ${activeTool === 'select' ? 'bg-sky-600 border-sky-500 text-white' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
                       <Icons.Pointer size={14} /> 選択・移動
                     </button>
-                    <button
-                      onClick={() => setActiveTool('erase')}
-                      className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold border transition ${
-                        activeTool === 'erase'
-                          ? 'bg-rose-600 border-rose-500 text-white'
-                          : isDarkTheme
-                          ? 'bg-slate-800 border-slate-700 text-slate-300'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
+                    <button onClick={() => setActiveTool('erase')} className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold border transition ${activeTool === 'erase' ? 'bg-rose-600 border-rose-500 text-white' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
                       <Icons.Trash size={14} /> 削除ブラシ
                     </button>
                   </div>
+                  <button onClick={() => setActiveTool('marquee')} className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold border transition ${activeTool === 'marquee' ? 'bg-indigo-600 border-indigo-500 text-white shadow' : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'}`}>
+                    <Icons.BoxSelect size={14} /> 範囲選択・一括色変え
+                  </button>
+                  <div className="flex flex-col gap-1.5 p-2 rounded-lg border border-amber-300 bg-amber-50/70">
+                    <button onClick={() => setActiveTool('paint')} className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold border transition ${activeTool === 'paint' ? 'bg-amber-500 border-amber-600 text-slate-950 shadow' : 'bg-white border-amber-300 text-amber-900 hover:bg-amber-100'}`}>
+                      <Icons.PaintBucket size={14} /> まとめ塗りブラシ
+                    </button>
+                    <div className="grid grid-cols-3 gap-1">
+                      {CITY_ROLE_IDS.map((tid) => {
+                        const def = BUILDING_TYPES[tid];
+                        const active = paintRole === tid;
+                        return (
+                          <button
+                            key={tid}
+                            onClick={() => { setPaintRole(tid); setActiveTool('paint'); }}
+                            style={{ backgroundColor: def.bg, color: def.text }}
+                            className={`text-[10px] font-bold py-1 px-1 rounded border truncate ${active ? 'ring-2 ring-slate-900 border-white' : 'border-black/20 opacity-85'}`}
+                          >
+                            {def.shortLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <label className="flex items-center gap-1.5 text-[10px] text-slate-700 cursor-pointer pt-0.5">
+                      <input type="checkbox" checked={paintPlaceEmpty} onChange={(e) => setPaintPlaceEmpty(e.target.checked)} className="rounded accent-amber-600" />
+                      <span>空きマスにも都市枠を敷く</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
 
-                  <button
-                    onClick={() => setActiveTool('marquee')}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold border transition ${
-                      activeTool === 'marquee'
-                        ? 'bg-indigo-600 border-indigo-500 text-white shadow'
-                        : isDarkTheme
-                        ? 'bg-slate-800 border-slate-700 text-indigo-300 hover:bg-slate-700'
-                        : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                    }`}
-                  >
-                    <Icons.BoxSelect size={14} /> 範囲選択・まとめて移動
+              <div className="border-t pt-3 border-slate-200/70">
+                <div className="flex items-center justify-between mb-1.5">
+                  <h2 className="text-[11px] font-bold uppercase tracking-wider text-rose-500">赤い線（自由描画）</h2>
+                  {strokes.length > 0 && (
+                    <button onClick={clearAllRedStrokes} className="text-[10px] text-rose-500 hover:underline font-bold">赤線消去 ({strokes.length})</button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 mb-2">
+                  <button onClick={() => setActiveTool('draw_pen')} className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition ${activeTool === 'draw_pen' ? 'bg-rose-600 border-rose-500 text-white shadow' : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'}`}>
+                    <Icons.Pen size={13} /> 赤ペン
+                  </button>
+                  <button onClick={() => setActiveTool('draw_line')} className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition ${activeTool === 'draw_line' ? 'bg-rose-600 border-rose-500 text-white shadow' : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'}`}>
+                    <Icons.Minus size={13} /> 赤直線
                   </button>
                 </div>
-              </div>
-
-              {/* 施設・都市パレット */}
-              <div>
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  配置アイテム（クリックで配置）
-                </h2>
-                <div className="flex flex-col gap-1.5">
-                  {availableBuildings.map((b) => {
-                    const isSelected = activeTool === b.id;
-                    return (
-                      <button
-                        key={b.id}
-                        onClick={() => setActiveTool(b.id)}
-                        className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold border transition text-left ${
-                          isSelected
-                            ? 'ring-2 ring-amber-400 border-amber-500 bg-amber-50 text-slate-900'
-                            : isDarkTheme
-                            ? 'bg-slate-800/70 border-slate-800 text-slate-200 hover:bg-slate-800'
-                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="w-4 h-4 rounded-sm border shrink-0"
-                            style={{ backgroundColor: b.bg, borderColor: b.border }}
-                          />
-                          <span className="truncate">{b.label}</span>
-                        </div>
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          {b.size}×{b.size}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>太さ: {redStrokeWidth}px</span>
+                  <div className="flex gap-1">
+                    {[3, 5, 9, 14].map((w) => (
+                      <button key={w} onClick={() => setRedStrokeWidth(w)} className={`px-1.5 py-0.5 rounded border font-mono ${redStrokeWidth === w ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-300'}`}>{w}</button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* エリア注釈ラベル */}
               <div className="border-t pt-3 border-slate-200/70">
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  見出し・担当ラベル
-                </h2>
-                <button
-                  onClick={addNewLabel}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition"
-                >
-                  <Icons.Tag size={14} /> ＋ エリア注釈ラベルを置く
-                </button>
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">配置アイテム（クリックで配置）</h2>
+                <div className="flex flex-col gap-1.5">
+                  {availableBuildings.map((b) => (
+                    <button key={b.id} onClick={() => setActiveTool(b.id)} className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold border transition text-left ${activeTool === b.id ? 'ring-2 ring-amber-400 border-amber-500 bg-amber-50 text-slate-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+                      <div className="flex items-center gap-2">
+                        <span className="w-4 h-4 rounded-sm border shrink-0" style={{ backgroundColor: b.bg, borderColor: b.border }} />
+                        <span className="truncate">{b.label}</span>
+                      </div>
+                      <span className="text-[10px] text-slate-400 font-mono">{b.size}×{b.size}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* 表示オプション */}
               <div className="border-t pt-3 border-slate-200/70">
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  マップガイド表示
-                </h2>
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">見出し・区画看板ラベル</h2>
+                <div className="flex flex-col gap-1.5">
+                  <button onClick={() => addNewLabel('xl')} className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-sm">
+                    <Icons.Tag size={14} /> ＋ 区画看板ラベルを貼る (XL)
+                  </button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button onClick={() => addNewLabel('lg')} className="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white">＋ 特大 (L)</button>
+                    <button onClick={() => addNewLabel('md')} className="py-1.5 px-2 rounded-lg text-[11px] font-bold border bg-white hover:bg-slate-50 border-slate-300 text-slate-700">＋ 大きめ (M)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t pt-3 border-slate-200/70">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">マップガイド表示</h2>
                 <div className="flex flex-col gap-1.5 text-xs">
                   {appMode === 'bear' ? (
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={showTerritoryArea}
-                        onChange={(e) => setShowTerritoryArea(e.target.checked)}
-                        className="rounded accent-sky-500"
-                      />
+                      <input type="checkbox" checked={showTerritoryArea} onChange={(e) => setShowTerritoryArea(e.target.checked)} className="rounded accent-sky-500" />
                       <span>本部(15×15)・旗(7×7)の領地枠線</span>
                     </label>
                   ) : (
                     <>
                       <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={showRedZone}
-                          onChange={(e) => setShowRedZone(e.target.checked)}
-                          className="rounded accent-rose-500"
-                        />
+                        <input type="checkbox" checked={showRedZone} onChange={(e) => setShowRedZone(e.target.checked)} className="rounded accent-rose-500" />
                         <span>進入不可(12×12)＆レッドゾーン(+8マス)</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={showSvSLine}
-                          onChange={(e) => setShowSvSLine(e.target.checked)}
-                          className="rounded accent-rose-500"
-                        />
-                        <span>対角ガイド線 (赤点線)</span>
-                      </label>
+                      <div className="p-2 rounded-lg border border-slate-200 bg-slate-50 flex flex-col gap-1.5">
+                        <span className="text-[11px] font-bold text-slate-600">対角ガイド線</span>
+                        <div className="grid grid-cols-4 gap-1">
+                          {[
+                            { id: 'both', label: '両方' },
+                            { id: 'v', label: '縦' },
+                            { id: 'h', label: '横' },
+                            { id: 'none', label: 'OFF' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              onClick={() => setGuideAxis(opt.id)}
+                              className={`py-1 rounded text-[11px] font-bold border ${guideAxis === opt.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-300'}`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                        <select
+                          value={guideStyle}
+                          onChange={(e) => setGuideStyle(e.target.value)}
+                          className="text-[11px] border border-slate-300 rounded px-1.5 py-1 bg-white text-slate-700"
+                        >
+                          <option value="black_dashed">細めの黒点線（推奨）</option>
+                          <option value="black_solid">細めの黒実線</option>
+                          <option value="red_dashed">赤点線</option>
+                        </select>
+                      </div>
                     </>
                   )}
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={showCoords}
-                      onChange={(e) => setShowCoords(e.target.checked)}
-                      className="rounded accent-amber-500"
-                    />
+                    <input type="checkbox" checked={showRedStrokes} onChange={(e) => setShowRedStrokes(e.target.checked)} className="rounded accent-rose-500" />
+                    <span>手描き赤線を表示</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={showCoords} onChange={(e) => setShowCoords(e.target.checked)} className="rounded accent-amber-500" />
                     <span>マス座標を表示</span>
                   </label>
                 </div>
               </div>
             </aside>
 
-            {/* 中央：インタラクティブマップキャンバス */}
             <main
-              className={`flex-1 min-w-0 relative overflow-hidden flex items-center justify-center ${
-                activeTool === 'marquee'
-                  ? 'cursor-crosshair'
-                  : 'cursor-grab active:cursor-grabbing'
-              } ${bgCanvasArea}`}
+              className={`flex-1 min-w-0 relative overflow-hidden flex items-center justify-center ${activeTool === 'marquee' || activeTool === 'draw_pen' || activeTool === 'draw_line' ? 'cursor-crosshair' : activeTool === 'paint' ? 'cursor-cell' : 'cursor-grab active:cursor-grabbing'} ${bgCanvasArea}`}
               onMouseDown={handleCanvasMouseDown}
               onMouseMove={handleCanvasMouseMove}
-              onWheel={(e) => {
-                const delta = e.deltaY > 0 ? -0.08 : 0.08;
-                setZoom((z) => Math.max(0.3, Math.min(2.0, Math.round((z + delta) * 100) / 100)));
-              }}
+              onWheel={(e) => setZoom((z) => Math.max(0.3, Math.min(2.0, Math.round((z + (e.deltaY > 0 ? -0.08 : 0.08)) * 100) / 100)))}
             >
               {isDiamondView && (
                 <div className="absolute inset-0 pointer-events-none z-10">
-                  <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">
-                    ▲ 北 (N)
-                  </div>
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">
-                    ▼ 南 (S)
-                  </div>
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">
-                    ◀ 西 (W)
-                  </div>
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">
-                    東 (E) ▶
-                  </div>
+                  <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">▲ 北 (N)</div>
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">▼ 南 (S)</div>
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">◀ 西 (W)</div>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 bg-white/95 text-slate-800 border border-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-sm">東 (E) ▶</div>
                 </div>
               )}
 
-              {/* 左下ズームバー */}
-              <div
-                className={`absolute bottom-4 left-4 z-20 flex items-center gap-1 border rounded-xl p-1 shadow-md ${
-                  isDarkTheme ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'
-                }`}
-                onMouseDown={(e) => e.stopPropagation()}
-              >
-                <button
-                  onClick={() => setZoom((z) => Math.max(0.3, Math.round((z - 0.1) * 10) / 10))}
-                  className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"
-                >
-                  <Icons.ZoomOut size={16} />
-                </button>
-                <span className="text-xs font-mono w-12 text-center font-bold">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  onClick={() => setZoom((z) => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))}
-                  className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"
-                >
-                  <Icons.ZoomIn size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setZoom(0.68);
-                    setPan({ x: 0, y: 0 });
-                  }}
-                  className="px-2 py-1 text-[11px] text-slate-500 hover:text-slate-900 border-l border-slate-200"
-                >
-                  中央戻し
-                </button>
+              <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1 border rounded-xl p-1 shadow-md bg-white border-slate-300" onMouseDown={(e) => e.stopPropagation()}>
+                <button onClick={() => setZoom((z) => Math.max(0.3, Math.round((z - 0.1) * 10) / 10))} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"><Icons.ZoomOut size={16} /></button>
+                <span className="text-xs font-mono w-12 text-center font-bold text-slate-800">{Math.round(zoom * 100)}%</span>
+                <button onClick={() => setZoom((z) => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600"><Icons.ZoomIn size={16} /></button>
+                <button onClick={() => { setZoom(0.68); setPan({ x: 0, y: 0 }); }} className="px-2 py-1 text-[11px] text-slate-500 hover:text-slate-900 border-l border-slate-200">中央戻し</button>
               </div>
 
-              {/* 操作ヒントバナー */}
-              <div
-                className={`absolute bottom-4 right-4 z-20 px-3 py-1 rounded-full text-[11px] border shadow-sm pointer-events-none ${
-                  isDarkTheme
-                    ? 'bg-slate-900/90 border-slate-700 text-slate-300'
-                    : 'bg-white/95 border-slate-200 text-slate-600'
-                }`}
-              >
-                {activeTool === 'marquee'
-                  ? 'ドラッグで範囲を囲んで複数選択 → 選択したどれかをドラッグでまとめて移動'
-                  : '間違えたときは上部「元に戻す」または Ctrl+Z で戻せます'}
+              <div className="absolute bottom-4 right-4 z-20 px-3 py-1 rounded-full text-[11px] border shadow-sm pointer-events-none bg-white/95 border-slate-200 text-slate-600">
+                {activeTool === 'paint' ? 'まとめ塗りブラシ有効：クリック/ドラッグで都市枠を塗りつぶし' : activeTool === 'draw_pen' || activeTool === 'draw_line' ? '赤線描画有効：ドラッグで描画（Ctrl+Z で戻せます）' : activeTool === 'marquee' ? '範囲選択有効：ドラッグで囲って右パネルから一括色変更' : 'ラベルは S / M / L / XL に拡大可能・Ctrl+Z で戻せます'}
               </div>
 
-              {/* 正方形グリッド盤面 */}
               <div
                 ref={gridRef}
                 style={{
-                  width: mapPixelSize,
-                  height: mapPixelSize,
-                  minWidth: mapPixelSize,
-                  minHeight: mapPixelSize,
-                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom}) rotate(${
-                    isDiamondView ? 45 : 0
-                  }deg)`,
+                  width: mapPixelSize, height: mapPixelSize, minWidth: mapPixelSize, minHeight: mapPixelSize,
+                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom}) rotate(${isDiamondView ? 45 : 0}deg)`,
                   transformOrigin: 'center center',
-                  transition:
-                    isPanning || groupDragState || selectionBox ? 'none' : 'transform 0.25s ease',
+                  transition: isPanning || groupDragState || selectionBox || draftStroke || isPaintingCities ? 'none' : 'transform 0.25s ease',
                 }}
                 className={`relative shrink-0 border-2 ${bgBoard}`}
               >
-                {/* 王城決戦：進入不可エリア(12×12) と その外側8マスのレッドゾーン(計28×28) */}
                 {appMode === 'castle' && showRedZone && (
                   <>
-                    <div
-                      style={{
-                        left: RED_ZONE_START * CELL_PX,
-                        top: RED_ZONE_START * CELL_PX,
-                        width: RED_ZONE_SIZE * CELL_PX,
-                        height: RED_ZONE_SIZE * CELL_PX,
-                      }}
-                      className="absolute bg-rose-500/[0.08] border-2 border-dashed border-rose-500/50 pointer-events-none z-[5]"
-                    />
-                    <div
-                      style={{
-                        left: NO_ENTRY_START * CELL_PX,
-                        top: NO_ENTRY_START * CELL_PX,
-                        width: NO_ENTRY_SIZE * CELL_PX,
-                        height: NO_ENTRY_SIZE * CELL_PX,
-                      }}
-                      className={`absolute border-2 pointer-events-none z-[6] ${
-                        isDarkTheme
-                          ? 'bg-slate-800/80 border-slate-400/70'
-                          : 'bg-slate-200/80 border-slate-500/70'
-                      }`}
-                    />
+                    <div style={{ left: RED_ZONE_START * CELL_PX, top: RED_ZONE_START * CELL_PX, width: RED_ZONE_SIZE * CELL_PX, height: RED_ZONE_SIZE * CELL_PX }} className="absolute bg-rose-500/[0.08] border-2 border-dashed border-rose-500/50 pointer-events-none z-[5]" />
+                    <div style={{ left: NO_ENTRY_START * CELL_PX, top: NO_ENTRY_START * CELL_PX, width: NO_ENTRY_SIZE * CELL_PX, height: NO_ENTRY_SIZE * CELL_PX }} className="absolute border-2 pointer-events-none z-[6] bg-slate-200/80 border-slate-500/70" />
                   </>
                 )}
 
-                {/* 背景グリッド線 */}
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    backgroundSize: `${CELL_PX}px ${CELL_PX}px`,
-                    backgroundImage: isDarkTheme
-                      ? `linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
-                         linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px)`
-                      : `linear-gradient(to right, rgba(148, 163, 184, 0.35) 1px, transparent 1px),
-                         linear-gradient(to bottom, rgba(148, 163, 184, 0.35) 1px, transparent 1px)`,
-                  }}
-                />
+                <div className="absolute inset-0 pointer-events-none" style={{ backgroundSize: `${CELL_PX}px ${CELL_PX}px`, backgroundImage: 'linear-gradient(to right, rgba(148, 163, 184, 0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.35) 1px, transparent 1px)' }} />
 
-                {/* 本部 (15×15) と 旗 (7×7) の領地枠線 */}
                 {appMode === 'bear' && showTerritoryArea && (
                   <>
-                    {items
-                      .filter((i) => i.type === 'flag')
-                      .map((flag) => (
-                        <div
-                          key={`terr_flag_${flag.id}`}
-                          style={{
-                            left: (flag.x - 3) * CELL_PX,
-                            top: (flag.y - 3) * CELL_PX,
-                            width: 7 * CELL_PX,
-                            height: 7 * CELL_PX,
-                          }}
-                          className={`absolute border-2 border-dashed pointer-events-none z-[6] ${
-                            isDarkTheme
-                              ? 'bg-sky-400/[0.08] border-sky-400/80'
-                              : 'bg-sky-400/[0.06] border-sky-600/75'
-                          }`}
-                        />
-                      ))}
-
-                    {items
-                      .filter((i) => i.type === 'hq')
-                      .map((hq) => (
-                        <div
-                          key={`terr_hq_${hq.id}`}
-                          style={{
-                            left: (hq.x - 6) * CELL_PX,
-                            top: (hq.y - 6) * CELL_PX,
-                            width: 15 * CELL_PX,
-                            height: 15 * CELL_PX,
-                          }}
-                          className={`absolute border-[3px] pointer-events-none z-[7] ${
-                            isDarkTheme
-                              ? 'bg-blue-500/[0.12] border-blue-400/90'
-                              : 'bg-blue-500/[0.08] border-blue-700/85'
-                          }`}
-                        />
-                      ))}
+                    {items.filter((i) => i.type === 'flag').map((flag) => (
+                      <div key={`terr_flag_${flag.id}`} style={{ left: (flag.x - 3) * CELL_PX, top: (flag.y - 3) * CELL_PX, width: 7 * CELL_PX, height: 7 * CELL_PX }} className="absolute border-2 border-dashed pointer-events-none z-[6] bg-sky-400/[0.06] border-sky-600/75" />
+                    ))}
+                    {items.filter((i) => i.type === 'hq').map((hq) => (
+                      <div key={`terr_hq_${hq.id}`} style={{ left: (hq.x - 6) * CELL_PX, top: (hq.y - 6) * CELL_PX, width: 15 * CELL_PX, height: 15 * CELL_PX }} className="absolute border-[3px] pointer-events-none z-[7] bg-blue-500/[0.08] border-blue-700/85" />
+                    ))}
                   </>
                 )}
 
-                {/* 対角ガイド線 */}
-                {appMode === 'castle' && showSvSLine && (
-                  <svg
-                    className="absolute inset-0 pointer-events-none z-[8]"
-                    width={mapPixelSize}
-                    height={mapPixelSize}
-                  >
-                    <line
-                      x1={0}
-                      y1={mapPixelSize}
-                      x2={mapPixelSize}
-                      y2={0}
-                      stroke="#ef4444"
-                      strokeWidth="3"
-                      strokeDasharray="10 6"
-                    />
+                {appMode === 'castle' && guideAxis !== 'none' && (
+                  <svg className="absolute inset-0 pointer-events-none z-[8]" width={mapPixelSize} height={mapPixelSize}>
+                    {(guideAxis === 'v' || guideAxis === 'both') && (
+                      <line x1={0} y1={mapPixelSize} x2={mapPixelSize} y2={0} stroke={guideStrokeColor} strokeWidth={guideStyle === 'black_solid' ? '1.5' : '2'} strokeDasharray={guideDashArray} />
+                    )}
+                    {(guideAxis === 'h' || guideAxis === 'both') && (
+                      <line x1={0} y1={0} x2={mapPixelSize} y2={mapPixelSize} stroke={guideStrokeColor} strokeWidth={guideStyle === 'black_solid' ? '1.5' : '2'} strokeDasharray={guideDashArray} />
+                    )}
                   </svg>
                 )}
 
-                {showCoords &&
-                  Array.from({ length: gridSize }).map((_, idx) => (
-                    <React.Fragment key={`coord_${idx}`}>
-                      <div
-                        style={{ left: idx * CELL_PX, top: -16, width: CELL_PX }}
-                        className="absolute text-[9px] text-center text-slate-400 font-mono pointer-events-none"
-                      >
-                        {idx}
-                      </div>
-                      <div
-                        style={{ left: -18, top: idx * CELL_PX, height: CELL_PX }}
-                        className="absolute text-[9px] flex items-center text-slate-400 font-mono pointer-events-none"
-                      >
-                        {idx}
-                      </div>
-                    </React.Fragment>
-                  ))}
+                {showCoords && Array.from({ length: gridSize }).map((_, idx) => (
+                  <React.Fragment key={`coord_${idx}`}>
+                    <div style={{ left: idx * CELL_PX, top: -16, width: CELL_PX }} className="absolute text-[9px] text-center text-slate-400 font-mono pointer-events-none">{idx}</div>
+                    <div style={{ left: -18, top: idx * CELL_PX, height: CELL_PX }} className="absolute text-[9px] flex items-center text-slate-400 font-mono pointer-events-none">{idx}</div>
+                  </React.Fragment>
+                ))}
 
                 {hoverCell && BUILDING_TYPES[activeTool] && (
-                  <div
-                    style={{
-                      left:
-                        Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.x) *
-                        CELL_PX,
-                      top:
-                        Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.y) *
-                        CELL_PX,
-                      width: BUILDING_TYPES[activeTool].size * CELL_PX,
-                      height: BUILDING_TYPES[activeTool].size * CELL_PX,
-                      backgroundColor: checkCollision(
-                        Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.x),
-                        Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.y),
-                        BUILDING_TYPES[activeTool].size
-                      )
-                        ? 'rgba(239, 68, 68, 0.35)'
-                        : 'rgba(16, 185, 129, 0.35)',
-                    }}
-                    className="absolute border-2 border-dashed border-slate-700 pointer-events-none z-20"
-                  />
+                  <div style={{
+                    left: Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.x) * CELL_PX,
+                    top: Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.y) * CELL_PX,
+                    width: BUILDING_TYPES[activeTool].size * CELL_PX,
+                    height: BUILDING_TYPES[activeTool].size * CELL_PX,
+                    backgroundColor: checkCollision(Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.x), Math.min(gridSize - BUILDING_TYPES[activeTool].size, hoverCell.y), BUILDING_TYPES[activeTool].size) ? 'rgba(239, 68, 68, 0.35)' : 'rgba(16, 185, 129, 0.35)',
+                  }} className="absolute border-2 border-dashed border-slate-700 pointer-events-none z-20" />
                 )}
 
-                {/* 配置アイテム一覧 */}
                 {items.map((item) => {
                   const def = BUILDING_TYPES[item.type];
                   if (!def) return null;
                   const isSelected = selectedIds.includes(item.id);
                   const sizePx = def.size * CELL_PX;
-                  const displayText = item.name || '';
-
                   return (
                     <div
                       key={item.id}
                       onMouseDown={(e) => handleItemMouseDown(e, item)}
-                      style={{
-                        left: item.x * CELL_PX + 1,
-                        top: item.y * CELL_PX + 1,
-                        width: sizePx - 2,
-                        height: sizePx - 2,
-                        backgroundColor: def.bg,
-                        borderColor: isSelected ? '#0284c7' : def.border,
-                        color: def.text,
-                      }}
-                      className={`absolute flex items-center justify-center border-2 cursor-pointer transition-shadow overflow-visible ${
-                        isSelected
-                          ? 'ring-2 ring-sky-400 z-30 shadow-lg brightness-105'
-                          : 'z-10 hover:brightness-105'
-                      }`}
+                      style={{ left: item.x * CELL_PX + 1, top: item.y * CELL_PX + 1, width: sizePx - 2, height: sizePx - 2, backgroundColor: def.bg, borderColor: isSelected ? '#0284c7' : def.border, color: def.text }}
+                      className={`absolute flex items-center justify-center border-2 cursor-pointer transition-shadow overflow-visible ${isSelected ? 'ring-2 ring-sky-400 z-30 shadow-lg brightness-105' : 'z-10 hover:brightness-105'}`}
                     >
-                      {displayText && (
-                        <div
-                          style={{
-                            transform:
-                              isDiamondView && uprightText ? 'rotate(-45deg)' : 'rotate(0deg)',
-                            width: isDiamondView && uprightText ? sizePx * 1.32 : sizePx - 2,
-                          }}
-                          className="text-center font-black leading-[1.12] break-words px-0.5 pointer-events-none select-none shrink-0"
-                        >
-                          <span
-                            className={
-                              def.size >= 6
-                                ? 'text-[21px]'
-                                : def.size === 3
-                                ? 'text-[15px]'
-                                : def.size === 2
-                                ? 'text-[13px]'
-                                : 'text-[10px]'
-                            }
-                          >
-                            {displayText}
-                          </span>
+                      {item.name && (
+                        <div style={{ transform: isDiamondView && uprightText ? 'rotate(-45deg)' : 'rotate(0deg)', width: isDiamondView && uprightText ? sizePx * 1.32 : sizePx - 2 }} className="text-center font-black leading-[1.12] break-words px-0.5 pointer-events-none select-none shrink-0">
+                          <span className={def.size >= 6 ? 'text-[21px]' : def.size === 3 ? 'text-[15px]' : def.size === 2 ? 'text-[13px]' : 'text-[10px]'}>{item.name}</span>
                         </div>
                       )}
                     </div>
                   );
                 })}
 
-                {/* 注釈ラベル一覧 */}
+                {showRedStrokes && (strokes.length > 0 || draftStroke) && (
+                  <svg className="absolute inset-0 pointer-events-none z-[35]" width={mapPixelSize} height={mapPixelSize}>
+                    {strokes.map((st) => {
+                      if (st.mode === 'pen' && Array.isArray(st.points) && st.points.length >= 2) {
+                        const d = st.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+                        return <path key={st.id} d={d} fill="none" stroke="#ef4444" strokeWidth={st.width || 5} strokeLinecap="round" strokeLinejoin="round" />;
+                      }
+                      if (st.mode === 'line' && st.start && st.end) {
+                        return <line key={st.id} x1={st.start.x} y1={st.start.y} x2={st.end.x} y2={st.end.y} stroke="#ef4444" strokeWidth={st.width || 5} strokeLinecap="round" />;
+                      }
+                      return null;
+                    })}
+                    {draftStroke && draftStroke.mode === 'pen' && draftStroke.points.length >= 2 && (
+                      <path d={draftStroke.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')} fill="none" stroke="#ef4444" strokeWidth={draftStroke.width || 5} strokeLinecap="round" strokeLinejoin="round" opacity="0.85" />
+                    )}
+                    {draftStroke && draftStroke.mode === 'line' && draftStroke.start && draftStroke.end && (
+                      <line x1={draftStroke.start.x} y1={draftStroke.start.y} x2={draftStroke.end.x} y2={draftStroke.end.y} stroke="#ef4444" strokeWidth={draftStroke.width || 5} strokeLinecap="round" opacity="0.85" />
+                    )}
+                  </svg>
+                )}
+
                 {labels.map((lbl) => {
                   const cObj = LABEL_COLORS.find((c) => c.id === lbl.color) || LABEL_COLORS[0];
+                  const sObj = LABEL_SIZES[lbl.size] || LABEL_SIZES.md;
                   const isSel = selectedLabelIds.includes(lbl.id);
                   return (
                     <div
                       key={lbl.id}
                       onMouseDown={(e) => handleLabelMouseDown(e, lbl)}
-                      style={{
-                        left: lbl.x * CELL_PX,
-                        top: lbl.y * CELL_PX,
-                        transform: `translate(-50%, -50%) rotate(${isDiamondView ? -45 : 0}deg)`,
-                        backgroundColor: cObj.bg,
-                        color: cObj.text,
-                      }}
-                      className={`absolute z-40 px-3 py-1 rounded-md border-2 border-white font-extrabold text-sm whitespace-nowrap shadow-md cursor-move ${
-                        isSel ? 'ring-2 ring-sky-400 scale-105' : ''
-                      }`}
+                      style={{ left: lbl.x * CELL_PX, top: lbl.y * CELL_PX, transform: `translate(-50%, -50%) rotate(${isDiamondView ? -45 : 0}deg)`, backgroundColor: cObj.bg, color: cObj.text }}
+                      className={`absolute z-40 border-white font-black whitespace-nowrap cursor-move ${sObj.className} ${isSel ? 'ring-4 ring-sky-400 scale-105' : ''}`}
                     >
                       {lbl.text}
                     </div>
                   );
                 })}
 
-                {/* 範囲選択ボックス描画 */}
                 {selectionBox && (
-                  <div
-                    style={{
-                      left: Math.min(selectionBox.startX, selectionBox.currentX),
-                      top: Math.min(selectionBox.startY, selectionBox.currentY),
-                      width: Math.abs(selectionBox.currentX - selectionBox.startX),
-                      height: Math.abs(selectionBox.currentY - selectionBox.startY),
-                    }}
-                    className="absolute border-2 border-indigo-500 bg-indigo-500/20 pointer-events-none z-50"
-                  />
+                  <div style={{ left: Math.min(selectionBox.startX, selectionBox.currentX), top: Math.min(selectionBox.startY, selectionBox.currentY), width: Math.abs(selectionBox.currentX - selectionBox.startX), height: Math.abs(selectionBox.currentY - selectionBox.startY) }} className="absolute border-2 border-indigo-500 bg-indigo-500/20 pointer-events-none z-50" />
                 )}
               </div>
             </main>
 
-            {/* 右サイドバー：プロパティ編集＆一括名簿割当 */}
             <aside className={`w-72 shrink-0 border-l flex flex-col overflow-y-auto p-3.5 gap-4 z-10 ${bgPanel}`}>
-              <div
-                className={`rounded-xl p-3 border ${
-                  isDarkTheme ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
+              <div className="rounded-xl p-3 border bg-slate-50 border-slate-200">
                 <h2 className="text-xs font-bold text-amber-600 mb-2">選択中の編集</h2>
-
                 {totalSelectedCount > 1 ? (
                   <div className="flex flex-col gap-2.5">
-                    <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold">
-                      {totalSelectedCount} 個のアイテムを選択中
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed">
-                      選択された枠のどれか1つをドラッグすると、形を保ったまま全員まとめて移動できます。
-                    </p>
+                    <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold">{totalSelectedCount} 個のアイテムを選択中</div>
+                    {selectedCityCount > 0 && (
+                      <div>
+                        <label className="block text-[11px] text-slate-500 mb-1">選択中都市枠をまとめて色変更 ({selectedCityCount}枠)</label>
+                        <div className="grid grid-cols-2 gap-1">
+                          {CITY_ROLE_IDS.map((tid) => {
+                            const def = BUILDING_TYPES[tid];
+                            return <button key={tid} onClick={() => setSelectedItemsType(tid)} style={{ backgroundColor: def.bg, color: def.text }} className="text-[11px] font-bold py-1 px-2 rounded border border-black/20 text-left truncate">{def.shortLabel}</button>;
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {selectedLabelIds.length > 0 && (
+                      <div>
+                        <label className="block text-[11px] text-slate-500 mb-1">選択中ラベルのサイズ一括変更</label>
+                        <div className="grid grid-cols-4 gap-1">
+                          {Object.values(LABEL_SIZES).map((sz) => <button key={sz.id} onClick={() => setSelectedLabelsSize(sz.id)} className="py-1 rounded border border-slate-300 bg-white text-slate-800 text-xs font-bold">{sz.label}</button>)}
+                        </div>
+                      </div>
+                    )}
                     <div className="flex gap-1.5">
-                      <button
-                        onClick={() => {
-                          setSelectedIds([]);
-                          setSelectedLabelIds([]);
-                        }}
-                        className="flex-1 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50"
-                      >
-                        選択解除
-                      </button>
-                      <button
-                        onClick={() => {
-                          const delItemSet = new Set(selectedIds);
-                          const delLabelSet = new Set(selectedLabelIds);
-                          updateCurrentData((prev) => ({
-                            ...prev,
-                            items: prev.items.filter((i) => !delItemSet.has(i.id)),
-                            labels: prev.labels.filter((l) => !delLabelSet.has(l.id)),
-                          }));
-                          setSelectedIds([]);
-                          setSelectedLabelIds([]);
-                        }}
-                        className="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-500"
-                      >
-                        まとめて削除
-                      </button>
+                      <button onClick={() => { setSelectedIds([]); setSelectedLabelIds([]); }} className="flex-1 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium">選択解除</button>
+                      <button onClick={() => {
+                        const delItemSet = new Set(selectedIds), delLabelSet = new Set(selectedLabelIds);
+                        updateCurrentData((prev) => ({ ...prev, items: prev.items.filter((i) => !delItemSet.has(i.id)), labels: prev.labels.filter((l) => !delLabelSet.has(l.id)) }));
+                        setSelectedIds([]); setSelectedLabelIds([]);
+                      }} className="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">まとめて削除</button>
                     </div>
                   </div>
                 ) : singleSelectedItem ? (
                   <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">種別:</span>
-                      <span className="font-bold">
-                        {BUILDING_TYPES[singleSelectedItem.type]?.label}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">座標:</span>
-                      <span className="font-mono">
-                        X:{singleSelectedItem.x}, Y:{singleSelectedItem.y}
-                      </span>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] text-slate-400">
-                          プレイヤー名 / 施設名
-                        </label>
-                        {singleSelectedItem.name && (
-                          <button
-                            onClick={() => {
-                              updateCurrentData((prev) => ({
-                                ...prev,
-                                items: prev.items.map((it) =>
-                                  it.id === singleSelectedItem.id ? { ...it, name: '' } : it
-                                ),
-                              }));
-                            }}
-                            className="text-[10px] text-rose-500 hover:underline font-bold"
-                          >
-                            名前を空欄にする
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        type="text"
-                        value={singleSelectedItem.name}
-                        onFocus={() => pushHistorySnapshot()}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          updateCurrentData(
-                            (prev) => ({
-                              ...prev,
-                              items: prev.items.map((it) =>
-                                it.id === singleSelectedItem.id ? { ...it, name: val } : it
-                              ),
-                            }),
-                            false
-                          );
-                        }}
-                        placeholder="プレイヤー名を入力..."
-                        className={`w-full border rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500 ${
-                          isDarkTheme
-                            ? 'bg-slate-900 border-slate-700 text-white'
-                            : 'bg-white border-slate-300 text-slate-900'
-                        }`}
-                      />
-                    </div>
-
+                    <div className="flex justify-between text-xs"><span className="text-slate-400">種別:</span><span className="font-bold">{BUILDING_TYPES[singleSelectedItem.type]?.label}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-slate-400">座標:</span><span className="font-mono">X:{singleSelectedItem.x}, Y:{singleSelectedItem.y}</span></div>
+                    <input type="text" value={singleSelectedItem.name} onFocus={() => pushHistorySnapshot()} onChange={(e) => {
+                      const val = e.target.value;
+                      updateCurrentData((prev) => ({ ...prev, items: prev.items.map((it) => (it.id === singleSelectedItem.id ? { ...it, name: val } : it)) }), false);
+                    }} placeholder="プレイヤー名を入力..." className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white border-slate-300 text-slate-900" />
                     {BUILDING_TYPES[singleSelectedItem.type]?.isCity && (
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
-                          色・役割区分を変更
-                        </label>
-                        <div className="grid grid-cols-2 gap-1">
-                          {['city', 'rally_leader', 'sub_account', 'reserve', 'ally_blue', 'ally_purple']
-                            .filter((tid) => BUILDING_TYPES[tid].modes.includes(appMode))
-                            .map((tid) => (
-                              <button
-                                key={tid}
-                                onClick={() =>
-                                  updateCurrentData((prev) => ({
-                                    ...prev,
-                                    items: prev.items.map((it) =>
-                                      it.id === singleSelectedItem.id ? { ...it, type: tid } : it
-                                    ),
-                                  }))
-                                }
-                                className={`text-[11px] py-1 px-2 rounded border text-left truncate ${
-                                  singleSelectedItem.type === tid
-                                    ? 'border-amber-500 bg-amber-50 text-amber-800 font-bold'
-                                    : isDarkTheme
-                                    ? 'border-slate-700 text-slate-300'
-                                    : 'border-slate-200 bg-white text-slate-600'
-                                }`}
-                              >
-                                {BUILDING_TYPES[tid].shortLabel}
-                              </button>
-                            ))}
-                        </div>
+                      <div className="grid grid-cols-2 gap-1">
+                        {CITY_ROLE_IDS.map((tid) => (
+                          <button key={tid} onClick={() => updateCurrentData((prev) => ({ ...prev, items: prev.items.map((it) => (it.id === singleSelectedItem.id ? { ...it, type: tid } : it)) }))} className={`text-[11px] py-1 px-2 rounded border text-left truncate ${singleSelectedItem.type === tid ? 'border-amber-500 bg-amber-50 text-amber-800 font-bold' : 'border-slate-200 bg-white text-slate-600'}`}>
+                            {BUILDING_TYPES[tid].shortLabel}
+                          </button>
+                        ))}
                       </div>
                     )}
-
                     {distanceInfo && distanceInfo.length > 0 && (
-                      <div className="pt-2 border-t border-slate-200 text-xs">
-                        <span className="text-[11px] text-slate-400 block mb-1">
-                          主要施設までの距離 (マス):
-                        </span>
-                        <div className="grid grid-cols-2 gap-1">
-                          {distanceInfo.map((d, idx) => (
-                            <div
-                              key={idx}
-                              className={`px-2 py-1 rounded flex justify-between text-[11px] ${
-                                isDarkTheme ? 'bg-slate-900' : 'bg-white border border-slate-200'
-                              }`}
-                            >
-                              <span className="truncate">{d.label}</span>
-                              <span className="font-mono font-bold text-amber-600">
-                                {d.dist}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
+                      <div className="grid grid-cols-2 gap-1 pt-1 border-t border-slate-200">
+                        {distanceInfo.map((d, idx) => (
+                          <div key={idx} className="px-2 py-1 rounded flex justify-between text-[11px] bg-white border border-slate-200">
+                            <span className="truncate">{d.label}</span><span className="font-mono font-bold text-amber-600">{d.dist}</span>
+                          </div>
+                        ))}
                       </div>
                     )}
-
-                    <button
-                      onClick={() => {
-                        updateCurrentData((prev) => ({
-                          ...prev,
-                          items: prev.items.filter((i) => i.id !== singleSelectedItem.id),
-                        }));
-                        setSelectedIds([]);
-                      }}
-                      className="mt-1 flex items-center justify-center gap-1 w-full py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition"
-                    >
-                      <Icons.Trash size={13} /> この枠を削除
-                    </button>
+                    <button onClick={() => { updateCurrentData((prev) => ({ ...prev, items: prev.items.filter((i) => i.id !== singleSelectedItem.id) })); setSelectedIds([]); }} className="w-full py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">この枠を削除</button>
                   </div>
                 ) : singleSelectedLabel ? (
                   <div className="flex flex-col gap-2.5">
-                    <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
-                        エリア見出しテキスト
-                      </label>
-                      <input
-                        type="text"
-                        value={singleSelectedLabel.text}
-                        onFocus={() => pushHistorySnapshot()}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          updateCurrentData(
-                            (prev) => ({
-                              ...prev,
-                              labels: prev.labels.map((l) =>
-                                l.id === singleSelectedLabel.id ? { ...l, text: val } : l
-                              ),
-                            }),
-                            false
-                          );
-                        }}
-                        className={`w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:border-amber-500 ${
-                          isDarkTheme
-                            ? 'bg-slate-900 border-slate-700 text-white'
-                            : 'bg-white border-slate-300 text-slate-900'
-                        }`}
-                      />
+                    <input type="text" value={singleSelectedLabel.text} onFocus={() => pushHistorySnapshot()} onChange={(e) => {
+                      const val = e.target.value;
+                      updateCurrentData((prev) => ({ ...prev, labels: prev.labels.map((l) => (l.id === singleSelectedLabel.id ? { ...l, text: val } : l)) }), false);
+                    }} className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white border-slate-300 text-slate-900" />
+                    <div className="grid grid-cols-4 gap-1">
+                      {Object.values(LABEL_SIZES).map((sz) => (
+                        <button key={sz.id} onClick={() => setSelectedLabelsSize(sz.id)} className={`py-1.5 rounded border text-xs font-bold ${(singleSelectedLabel.size || 'md') === sz.id ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>{sz.label}</button>
+                      ))}
                     </div>
-                    <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">バッジ色</label>
-                      <div className="flex gap-1.5">
-                        {LABEL_COLORS.map((c) => (
-                          <button
-                            key={c.id}
-                            onClick={() =>
-                              updateCurrentData((prev) => ({
-                                ...prev,
-                                labels: prev.labels.map((l) =>
-                                  l.id === singleSelectedLabel.id ? { ...l, color: c.id } : l
-                                ),
-                              }))
-                            }
-                            style={{ backgroundColor: c.bg }}
-                            className={`w-6 h-6 rounded-full border-2 ${
-                              singleSelectedLabel.color === c.id
-                                ? 'border-slate-900 scale-110'
-                                : 'border-white shadow'
-                            }`}
-                          />
-                        ))}
-                      </div>
+                    <div className="flex gap-1.5">
+                      {LABEL_COLORS.map((c) => (
+                        <button key={c.id} onClick={() => updateCurrentData((prev) => ({ ...prev, labels: prev.labels.map((l) => (l.id === singleSelectedLabel.id ? { ...l, color: c.id } : l)) }))} style={{ backgroundColor: c.bg }} className={`w-6 h-6 rounded-full border-2 ${singleSelectedLabel.color === c.id ? 'border-slate-900 scale-110' : 'border-white shadow'}`} />
+                      ))}
                     </div>
-                    <button
-                      onClick={() => {
-                        updateCurrentData((prev) => ({
-                          ...prev,
-                          labels: prev.labels.filter((l) => l.id !== singleSelectedLabel.id),
-                        }));
-                        setSelectedLabelIds([]);
-                      }}
-                      className="mt-1 flex items-center justify-center gap-1 w-full py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition"
-                    >
-                      <Icons.Trash size={13} /> このラベルを削除
-                    </button>
+                    <button onClick={() => { updateCurrentData((prev) => ({ ...prev, labels: prev.labels.filter((l) => l.id !== singleSelectedLabel.id) })); setSelectedLabelIds([]); }} className="w-full py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">このラベルを削除</button>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    マップ上の都市枠・施設をクリックで編集。誤操作したときは上部の「元に戻す (Ctrl+Z)」で戻せます。
-                  </p>
+                  <p className="text-xs text-slate-500 leading-relaxed">まとめ塗りブラシは都市枠の塗りつぶし＋空きマス敷き詰めに対応。Ctrl+Z で戻せます。</p>
                 )}
               </div>
 
-              {/* メンバー名一括入力 */}
-              <div
-                className={`rounded-xl p-3 border flex flex-col gap-2.5 ${
-                  isDarkTheme ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
+              <div className="rounded-xl p-3 border flex flex-col gap-2.5 bg-slate-50 border-slate-200">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
-                    <Icons.Users size={14} /> メンバー名一括入力
-                  </h2>
-                  <button
-                    onClick={copyPlacedRoster}
-                    className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-900"
-                  >
-                    {copiedRoster ? (
-                      <Icons.Check size={12} className="text-emerald-600" />
-                    ) : (
-                      <Icons.Copy size={12} />
-                    )}
+                  <h2 className="text-xs font-bold text-emerald-600 flex items-center gap-1.5"><Icons.Users size={14} /> メンバー名一括入力</h2>
+                  <button onClick={copyPlacedRoster} className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-900">
+                    {copiedRoster ? <Icons.Check size={12} className="text-emerald-600" /> : <Icons.Copy size={12} />}
                     {copiedRoster ? 'コピー完了' : '配置名一覧コピー'}
                   </button>
                 </div>
-
-                <textarea
-                  rows={6}
-                  value={rosterText}
-                  onChange={(e) => {
-                    setRosterText(e.target.value);
-                    setAssignIndex(0);
-                  }}
-                  placeholder={`改行区切りで名前を貼り付け:\nプレイヤーA\nプレイヤーB\nプレイヤーC`}
-                  className={`w-full border rounded-lg p-2 text-xs focus:outline-none focus:border-emerald-500 resize-none ${
-                    isDarkTheme
-                      ? 'bg-slate-900 border-slate-700 text-slate-200'
-                      : 'bg-white border-slate-300 text-slate-900'
-                  }`}
-                />
-
+                <textarea rows={5} value={rosterText} onChange={(e) => { setRosterText(e.target.value); setAssignIndex(0); }} placeholder={"改行区切りで名前を貼り付け:\nプレイヤーA\nプレイヤーB"} className="w-full border rounded-lg p-2 text-xs bg-white border-slate-300 text-slate-900 resize-none" />
                 {rosterList.length > 0 && (
                   <div className="flex flex-col gap-2">
-                    <div
-                      className={`p-2 rounded-lg border ${
-                        isDarkTheme
-                          ? 'bg-slate-900 border-slate-700'
-                          : 'bg-white border-slate-200'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[11px] mb-1.5">
-                        <span className="text-slate-500">
-                          次の割当 ({Math.min(assignIndex + 1, rosterList.length)}/{rosterList.length}):
-                        </span>
-                        <span className="font-bold text-amber-600 truncate max-w-[125px]">
-                          {rosterList[assignIndex] || '完了'}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-1">
-                        <button
-                          onClick={() => setAssignIndex((prev) => Math.max(0, prev - 1))}
-                          disabled={assignIndex === 0}
-                          className={`py-1 px-2 rounded text-[11px] font-bold border transition ${
-                            assignIndex === 0
-                              ? 'opacity-40 cursor-not-allowed border-slate-200 text-slate-400'
-                              : isDarkTheme
-                              ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-                              : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'
-                          }`}
-                        >
-                          ◀ 1つ戻る
-                        </button>
-                        <button
-                          onClick={() =>
-                            setAssignIndex((prev) => Math.min(rosterList.length, prev + 1))
-                          }
-                          disabled={assignIndex >= rosterList.length}
-                          className={`py-1 px-2 rounded text-[11px] font-bold border transition ${
-                            assignIndex >= rosterList.length
-                              ? 'opacity-40 cursor-not-allowed border-slate-200 text-slate-400'
-                              : isDarkTheme
-                              ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-                              : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'
-                          }`}
-                        >
-                          1つ進む ▶
-                        </button>
-                      </div>
-                    </div>
-
                     <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        onClick={() => setIsAssignMode(!isAssignMode)}
-                        className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                          isAssignMode
-                            ? 'bg-emerald-600 border-emerald-500 text-white'
-                            : isDarkTheme
-                            ? 'bg-slate-900 border-slate-700 text-slate-300'
-                            : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {isAssignMode ? '連続割当: ON' : 'クリック連続割当'}
-                      </button>
-
-                      <button
-                        onClick={autoFillCities}
-                        className="py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition"
-                      >
-                        白紙枠へ自動流し込み
-                      </button>
+                      <button onClick={() => setIsAssignMode(!isAssignMode)} className={`py-1.5 px-2 rounded-lg text-xs font-bold border ${isAssignMode ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>{isAssignMode ? '連続割当: ON' : 'クリック連続割当'}</button>
+                      <button onClick={autoFillCities} className="py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">白紙枠へ自動流し込み</button>
                     </div>
                   </div>
                 )}
               </div>
             </aside>
           </div>
-        </div>
-      );
-    }
 
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App />);
-  </script>
+          {showChatModal && (
+            <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4" onMouseDown={() => setShowChatModal(false)}>
+              <div className="w-full max-w-md rounded-2xl bg-white text-slate-900 border border-slate-200 shadow-2xl p-4 flex flex-col gap-3" onMouseDown={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold flex items-center gap-1.5"><Icons.Chat size={16} className="text-emerald-600" /> 配置図 → チャット用テキスト変換</h3>
+                  <button onClick={() => setShowChatModal(false)} className="text-xs text-slate-400 hover:text-slate-700 px-2 py-1">閉じる</button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                  <button onClick={() => setChatFormat('diamond')} className={`py-1.5 rounded-lg text-xs font-bold transition ${chatFormat === 'diamond' ? 'bg-slate-900 text-white shadow' : 'text-slate-600'}`}>ひし形マップ（図）</button>
+                  <button onClick={() => setChatFormat('list')} className={`py-1.5 rounded-lg text-xs font-bold transition ${chatFormat === 'list' ? 'bg-slate-900 text-white shadow' : 'text-slate-600'}`}>箇条書き（文字だけ）</button>
+                </div>
+                <input
+                  type="text"
+                  value={chatTitle}
+                  onChange={(e) => setChatTitle(e.target.value)}
+                  placeholder="見出し（空欄なら自動）例: 【SVS 王城配置】"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                />
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input type="checkbox" checked={chatIncludeMembers} onChange={(e) => setChatIncludeMembers(e.target.checked)} className="rounded accent-emerald-600" />
+                  <span>配置メンバー一覧も付ける</span>
+                </label>
+                <textarea
+                  readOnly
+                  value={chatFormattedText}
+                  rows={11}
+                  className="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono bg-slate-50 resize-none leading-relaxed"
+                />
+                <button onClick={handleCopyChat} className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                  {copiedChat ? <><Icons.Check size={14} /> コピーしました！</> : <><Icons.Copy size={14} /> チャット用にコピー</>}
+                </button>
+              </div>
+            </div>
+          )}
+</div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);  </script>
 </body>
 </html>
