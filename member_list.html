@@ -3268,8 +3268,11 @@
     }
 
     renderAll();
-    // initFirebaseSync();
+    if (typeof firebase !== "undefined" && typeof initFirebaseSync === "function") {
+      initFirebaseSync();
+    } else {
+      setSyncStatus("⚠️ オフライン保存のみ", "err");
+    }
   </script>
 </body>
 </html>
-```[cite: 5]
