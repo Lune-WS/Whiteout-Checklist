@@ -1312,7 +1312,7 @@
       return m.fortJoined ? 1 : 0;
     }
 
-    function normalizeState(parsed) {
+function normalizeState(parsed) {
       if (!parsed || typeof parsed !== "object") return parsed;
       if (!Array.isArray(parsed.servers)) parsed.servers = ["3241"];
       if (!parsed.currentServer) parsed.currentServer = parsed.servers[0];
@@ -1330,10 +1330,25 @@
           if (typeof m.fortJoinLevel !== "number") m.fortJoinLevel = m.fortJoined ? 1 : 0;
         });
       });
-      return parsed;
-    }
 
-    function loadState() {
+      const foundryKeys = ["aLeader", "aMembers", "bLeader", "bMembers", "cLeader", "cMembers", "subs"];
+      Object.values(parsed.foundryByServer).forEach(f => {
+        if (!f || typeof f !== "object") return;
+        foundryKeys.forEach(k => {
+          if (!Array.isArray(f[k])) f[k] = [];
+        });
+      });
+
+      const canyonKeys = ["aLeader", "aMembers", "bLeader", "bMembers", "cLeader", "cMembers", "subs", "fuel"];
+      Object.values(parsed.canyonByServer).forEach(c => {
+        if (!c || typeof c !== "object") return;
+        canyonKeys.forEach(k => {
+          if (!Array.isArray(c[k])) c[k] = [];
+        });
+      });
+
+      return parsed;
+    }    function loadState() {
       let raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         for (const k of PREV_KEYS) {
@@ -1650,14 +1665,19 @@
       { key: "subs", label: "控え" }
     ];
 
-    function updateFoundryCounts() {
+function updateFoundryCounts() {
       const f = getFoundry();
-      const countA = new Set([...f.aLeader, ...f.aMembers].map(cleanPlayerName)).size;
-      const countB = new Set([...f.bLeader, ...f.bMembers].map(cleanPlayerName)).size;
-      const countC = new Set([...f.cLeader, ...f.cMembers].map(cleanPlayerName)).size;
-      const countSubs = new Set(f.subs.map(cleanPlayerName)).size;
-      const uniqueTotal = new Set([...f.aLeader, ...f.aMembers, ...f.bLeader, ...f.bMembers, ...f.cLeader, ...f.cMembers, ...f.subs].map(cleanPlayerName)).size;
+      const arr = v => Array.isArray(v) ? v : [];
+      const aLeader = arr(f.aLeader), aMembers = arr(f.aMembers);
+      const bLeader = arr(f.bLeader), bMembers = arr(f.bMembers);
+      const cLeader = arr(f.cLeader), cMembers = arr(f.cMembers);
+      const subs = arr(f.subs);
 
+      const countA = new Set([...aLeader, ...aMembers].map(cleanPlayerName)).size;
+      const countB = new Set([...bLeader, ...bMembers].map(cleanPlayerName)).size;
+      const countC = new Set([...cLeader, ...cMembers].map(cleanPlayerName)).size;
+      const countSubs = new Set(subs.map(cleanPlayerName)).size;
+      const uniqueTotal = new Set([...aLeader, ...aMembers, ...bLeader, ...bMembers, ...cLeader, ...cMembers, ...subs].map(cleanPlayerName)).size;
       document.getElementById("fCountA").textContent = `${countA}名`;
       document.getElementById("fCountB").textContent = `${countB}名`;
       document.getElementById("fCountC").textContent = `${countC}名`;
