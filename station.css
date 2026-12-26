@@ -494,6 +494,64 @@ h1 {
     font-size: 15px;
 }
 
+/* UTC時間表示 */
+.utc-time {
+    color: #2563eb;
+    font-weight: 600;
+    margin-left: 4px;
+    font-size: 0.85em;
+}
+
+.is-enemy-occupied .utc-time {
+    color: #b91c1c;
+}
+
+/* 繋がっている同盟メモ欄 */
+.station-memo-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.station-memo-group input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #fffbeb;
+    color: #1e293b;
+}
+
+.station-memo-group input:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+}
+
+.btn-action-memo {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #f59e0b;
+    color: #ffffff;
+    transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn-action-memo:hover {
+    background: #d97706;
+}
+
+.btn-action-memo:active {
+    transform: scale(0.97);
+}
+
 @media(max-width: 900px) {
     .app-shell {
         padding: 12px;
@@ -567,60 +625,4 @@ h1 {
     #searchInput {
         width: 100%;
     }
-}
-/* UTC時間表示 */
-.utc-time {
-    color: #2563eb;
-    font-weight: 600;
-    margin-left: 4px;
-}
-
-.is-enemy-occupied .utc-time {
-    color: #b91c1c;
-}
-
-/* 繋がっている同盟メモ欄 */
-.station-memo-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-}
-
-.station-memo-group input {
-    flex: 1;
-    padding: 8px 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 13px;
-    background: #fffbeb;
-    color: #1e293b;
-}
-
-.station-memo-group input:focus {
-    outline: none;
-    background: #ffffff;
-    border-color: #f59e0b;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-}
-
-.btn-action-memo {
-    border: none;
-    border-radius: 8px;
-    padding: 8px 12px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    background: #f59e0b;
-    color: #ffffff;
-    transition: opacity 0.2s, transform 0.1s;
-}
-
-.btn-action-memo:hover {
-    background: #d97706;
-}
-
-.btn-action-memo:active {
-    transform: scale(0.97);
 }
