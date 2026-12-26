@@ -298,9 +298,9 @@ function getCalculatedShieldInfo(record) {
   const elapsed = now - baseStart;
   const cycleCount = Math.floor(elapsed / AUTO_RESET_CYCLE_MS);
   const currentCycleStart = baseStart + (cycleCount * AUTO_RESET_CYCLE_MS);
-  
+
   const currentShieldEnd = new Date(currentCycleStart + SHIELD_DURATION_MS);
-  
+
   const nextShieldEnd = new Date(currentShieldEnd.getTime() + SHIELD_DURATION_MS + OCCUPY_WINDOW_MS);
   const nextNextShieldEnd = new Date(nextShieldEnd.getTime() + SHIELD_DURATION_MS + OCCUPY_WINDOW_MS);
 
@@ -340,7 +340,8 @@ function drawStations() {
     if (enemyFilterMode === "ally" && isEnemy) return false;
 
     if (!keyword) return true;
-    const text = `lv${station.level} ${station.name} ${isEnemy ? "敵占領" : ""}`.toLowerCase();
+    const memoText = record && record.memo ? record.memo : "";
+    const text = `lv${station.level} ${station.name} ${isEnemy ? "敵占領" : ""} ${memoText}`.toLowerCase();
     return text.includes(keyword);
   });
 
@@ -373,6 +374,16 @@ function drawStations() {
         }
       });
     }
+
+    const memoEl = document.getElementById(`memo${station.id}`);
+    if (memoEl) {
+      memoEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          saveMemo(station.id);
+        }
+      });
+    }
   });
 
   updateSummary();
@@ -382,6 +393,7 @@ function buildStationCard(station, record) {
   const status = getStationStatus(record);
   const calc = getCalculatedShieldInfo(record);
   const isEnemy = Boolean(record && record.enemyOccupied);
+  const memoValue = record && record.memo ? record.memo : "";
 
   let dateText = isEnemy ? "敵占領中（シールド時間未登録）" : "未登録";
   let remainText = "";
@@ -399,10 +411,11 @@ function buildStationCard(station, record) {
     }
 
     const nextStr = formatShortDate(calc.nextShieldEnd);
+    const nextUtcStr = formatShortDateUTC(calc.nextShieldEnd);
     const nextNextStr = formatShortDate(calc.nextNextShieldEnd);
     futureText = `
       <div class="schedule-future">
-        <span>次回切: <strong>${nextStr}</strong></span>
+        <span>次回切: <strong>${nextStr}</strong> <span class="utc-time">(UTC ${nextUtcStr})</span></span>
         <span>次々回切: <strong>${nextNextStr}</strong></span>
         ${calc.isAutoLoop ? `<span style="color:#d97706;">🔄 自動ループ中</span>` : ''}
       </div>
@@ -455,6 +468,16 @@ function buildStationCard(station, record) {
         <button type="button" class="btn-action-save" onclick="saveRemain(${station.id})">手動保存</button>
         <button type="button" class="btn-action-reset" onclick="resetStation(${station.id})">🗑</button>
     </div>
+
+    <div class="station-memo-group">
+        <input
+            id="memo${station.id}"
+            type="text"
+            placeholder="📝 繋がっている同盟メモ（例: AAA / BBB）"
+            value="${escapeHtml(memoValue)}"
+        >
+        <button type="button" class="btn-action-memo" onclick="saveMemo(${station.id})">メモ保存</button>
+    </div>
 </div>
 `;
 }
@@ -491,12 +514,33 @@ function toggleEnemyOccupied(id) {
   const current = stationData[id] || {};
   const nextEnemyState = !current.enemyOccupied;
 
-  if (!nextEnemyState && !current.closeTime) {
+  if (!nextEnemyState && !current.closeTime && !current.memo) {
     delete stationData[id];
   } else {
     stationData[id] = {
       ...current,
       enemyOccupied: nextEnemyState
+    };
+  }
+
+  persistState();
+  drawStations();
+}
+
+function saveMemo(id) {
+  const input = document.getElementById(`memo${id}`);
+  if (!input) return;
+
+  const memo = input.value.trim();
+  const stationData = getCurrentStationData();
+  const current = stationData[id] || {};
+
+  if (!memo && !current.closeTime && !current.enemyOccupied) {
+    delete stationData[id];
+  } else {
+    stationData[id] = {
+      ...current,
+      memo
     };
   }
 
@@ -512,7 +556,9 @@ function confirmSaveNow(id, name) {
 
 function saveNow(id) {
   const stationData = getCurrentStationData();
+  const current = stationData[id] || {};
   stationData[id] = {
+    ...current,
     closeTime: new Date().toISOString(),
     enemyOccupied: false
   };
@@ -583,10 +629,11 @@ function saveRemain(id) {
   const closeTime = new Date(shieldEnd.getTime() - SHIELD_DURATION_MS);
 
   const stationData = getCurrentStationData();
-  const prevEnemy = Boolean(stationData[id] && stationData[id].enemyOccupied);
+  const current = stationData[id] || {};
   stationData[id] = {
+    ...current,
     closeTime: closeTime.toISOString(),
-    enemyOccupied: prevEnemy
+    enemyOccupied: Boolean(current.enemyOccupied)
   };
 
   persistState();
@@ -776,6 +823,14 @@ function formatShortDate(date) {
   const day = date.getDate();
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${month}/${day} ${hours}:${minutes}`;
+}
+
+function formatShortDateUTC(date) {
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
+  const hours = String(date.getUTCHours()).padStart(2, '0');
+  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
   return `${month}/${day} ${hours}:${minutes}`;
 }
 
