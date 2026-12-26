@@ -396,12 +396,14 @@ function buildStationCard(station, record) {
   const memoValue = record && record.memo ? record.memo : "";
 
   let dateText = isEnemy ? "敵占領中（シールド時間未登録）" : "未登録";
+  let utcBadge = "";
   let remainText = "";
   let futureText = "";
 
   if (calc) {
     const shieldEnd = calc.currentShieldEnd;
     dateText = formatShortDate(shieldEnd);
+    utcBadge = ` <span class="utc-time">(UTC ${formatShortDateUTC(shieldEnd)})</span>`;
 
     const remainMs = shieldEnd.getTime() - Date.now();
     if (remainMs > 0) {
@@ -411,11 +413,10 @@ function buildStationCard(station, record) {
     }
 
     const nextStr = formatShortDate(calc.nextShieldEnd);
-    const nextUtcStr = formatShortDateUTC(calc.nextShieldEnd);
     const nextNextStr = formatShortDate(calc.nextNextShieldEnd);
     futureText = `
       <div class="schedule-future">
-        <span>次回切: <strong>${nextStr}</strong> <span class="utc-time">(UTC ${nextUtcStr})</span></span>
+        <span>次回切: <strong>${nextStr}</strong></span>
         <span>次々回切: <strong>${nextNextStr}</strong></span>
         ${calc.isAutoLoop ? `<span style="color:#d97706;">🔄 自動ループ中</span>` : ''}
       </div>
@@ -441,7 +442,7 @@ function buildStationCard(station, record) {
     </div>
 
     <div class="station-date" data-field="dateText">
-        ${status.icon} ${dateText} <span data-field="remainText" style="font-size: 0.85em; color: #666;">${remainText}</span>
+        ${status.icon} ${dateText}${utcBadge} <span data-field="remainText" style="font-size: 0.85em; color: #666;">${remainText}</span>
     </div>
 
     ${futureText}
@@ -811,7 +812,8 @@ function updateLiveContent() {
         remainText = isEnemy ? "（敵シールド切れ・奪還チャンス）" : "（シールド切れ・要占領）";
       }
 
-      dateTextEl.innerHTML = `${status.icon} ${formatShortDate(shieldEnd)} <span data-field="remainText" style="font-size: 0.85em; color: #666;">${remainText}</span>`;
+      const currentUtcStr = formatShortDateUTC(shieldEnd);
+      dateTextEl.innerHTML = `${status.icon} ${formatShortDate(shieldEnd)} <span class="utc-time">(UTC ${currentUtcStr})</span> <span data-field="remainText" style="font-size: 0.85em; color: #666;">${remainText}</span>`;
     }
   });
 
